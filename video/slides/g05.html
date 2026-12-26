@@ -1,0 +1,88 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body>
+<script>
+window.GAME = {
+  n: 5, slate: 1, title: 'Snowball Alchemist', size: 78,
+  hook: 'A fast multiplayer snowball fight where every snow patch hides a random property.',
+  surprise: 'You only learn what a ball does when you <b>throw it</b>: magnet, zero-gravity, giant boulder, confetti decoy…',
+  scores: [6, 7.5, 8, 5, 8.5], verdict: 'PASS · LOBBY RISK', vclass: 'pass',
+  scene: `
+  <div class="abs" style="inset:0;background:linear-gradient(180deg,#1B1D52 0%,#33317A 38%,#7A4E9E 64%,#F2956B 86%,#FFC27A 100%)"></div>
+  <!-- moon + stars -->
+  <div class="abs" style="left:120px;top:44px;width:64px;height:64px;border-radius:50%;background:#FFF3D0;box-shadow:0 0 40px rgba(255,240,200,.65)"></div>
+  <div class="abs" style="left:360px;top:36px;width:4px;height:4px;border-radius:50%;background:#fff;opacity:.8"></div>
+  <div class="abs" style="left:640px;top:58px;width:5px;height:5px;border-radius:50%;background:#fff;opacity:.7"></div>
+  <div class="abs" style="left:820px;top:30px;width:4px;height:4px;border-radius:50%;background:#fff;opacity:.8"></div>
+  <div class="abs" style="left:960px;top:72px;width:5px;height:5px;border-radius:50%;background:#fff;opacity:.6"></div>
+  <!-- arena snow -->
+  <div class="abs" style="left:-80px;top:330px;width:1260px;height:360px;border-radius:50% 50% 0 0/38% 38% 0 0;background:linear-gradient(180deg,#E9F1FB 0%,#C7D9EF 46%,#A9C2E2 100%)"></div>
+  <div class="abs" style="left:0;right:0;top:336px;height:26px;background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,0))"></div>
+
+  <!-- snow forts -->
+  <div class="abs" style="left:26px;top:352px;width:190px;height:104px;border-radius:22px 22px 8px 8px;background:linear-gradient(180deg,#FFFFFF,#CFE2F4);box-shadow:0 10px 0 rgba(30,50,100,.25), inset 0 -10px 0 rgba(120,160,210,.35)"></div>
+  <div class="abs" style="left:26px;top:352px;width:190px;height:104px;border-radius:22px 22px 8px 8px;background:repeating-linear-gradient(90deg,transparent 0 42px,rgba(120,160,210,.35) 42px 46px)"></div>
+  <div class="abs" style="left:846px;top:352px;width:200px;height:104px;border-radius:22px 22px 8px 8px;background:linear-gradient(180deg,#FFFFFF,#CFE2F4);box-shadow:0 10px 0 rgba(30,50,100,.25), inset 0 -10px 0 rgba(120,160,210,.35)"></div>
+  <div class="abs" style="left:846px;top:352px;width:200px;height:104px;border-radius:22px 22px 8px 8px;background:repeating-linear-gradient(90deg,transparent 0 44px,rgba(120,160,210,.35) 44px 48px)"></div>
+
+  <!-- hidden-property snow patches -->
+  <div class="abs" style="left:250px;top:456px;width:112px;height:74px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#DCEBFA 60%,#B9D4EE);box-shadow:0 0 0 5px #7C6CFF,0 0 26px rgba(124,108,255,.8)"><div style="position:absolute;left:0;right:0;top:14px;text-align:center;font-weight:900;font-size:34px;color:#5C4DE0">?</div></div>
+  <div class="abs" style="left:474px;top:474px;width:104px;height:68px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#DCEBFA 60%,#B9D4EE);box-shadow:0 0 0 5px #FF5A5F,0 0 26px rgba(255,90,95,.7)"><div style="position:absolute;left:0;right:0;top:12px;text-align:center;font-weight:900;font-size:32px;color:#D9434B">?</div></div>
+  <div class="abs" style="left:678px;top:456px;width:100px;height:66px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#DCEBFA 60%,#B9D4EE);box-shadow:0 0 0 5px #FFB23E,0 0 26px rgba(255,178,62,.75)"><div style="position:absolute;left:0;right:0;top:11px;text-align:center;font-weight:900;font-size:32px;color:#C77E12">?</div></div>
+
+  <!-- left player (red team) -->
+  <div class="abs" style="left:104px;top:352px;width:150px;height:150px;z-index:10">
+    <div class="abs emo" style="left:22px;top:6px;font-size:82px;transform:scaleX(1)">🧑‍🎤</div>
+    <div class="abs" style="left:8px;top:58px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #FF5A5F"></div>
+    <div class="abs" style="left:-8px;top:104px;font-weight:900;font-size:13px;letter-spacing:1.6px;color:#fff;background:#E0485A;padding:4px 10px;border-radius:99px">YOU · RED</div>
+  </div>
+  <!-- right player (blue team) -->
+  <div class="abs" style="left:896px;top:356px;width:150px;height:150px;z-index:10">
+    <div class="abs emo" style="left:16px;top:6px;font-size:82px;transform:scaleX(-1)">🧑‍🚀</div>
+    <div class="abs" style="left:118px;top:58px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #5C8DFF"></div>
+    <div class="abs" style="left:54px;top:104px;font-weight:900;font-size:13px;letter-spacing:1.6px;color:#fff;background:#3F6FE0;padding:4px 10px;border-radius:99px">MIKA · BLUE</div>
+  </div>
+
+  <!-- giant magnet ball in flight -->
+  <div class="abs" style="left:352px;top:206px;width:360px;height:290px;z-index:12">
+    <!-- trail -->
+    <svg class="abs" style="left:-150px;top:74px" width="430" height="200" viewBox="0 0 430 200">
+      <path d="M10,190 C90,70 240,20 370,86" stroke="#fff" stroke-width="16" stroke-linecap="round" fill="none" stroke-dasharray="2 34" opacity=".95"/>
+      <path d="M40,176 C120,92 230,58 350,96" stroke="#BFD7EA" stroke-width="10" stroke-linecap="round" fill="none" stroke-dasharray="2 28" opacity=".7"/>
+    </svg>
+    <!-- pulsing rings -->
+    <div class="abs" style="left:210px;top:26px;width:190px;height:190px;border-radius:50%;border:4px dashed rgba(255,178,62,.85);box-shadow:0 0 34px rgba(255,178,62,.55)"></div>
+    <div class="abs" style="left:76px;top:96px;width:158px;height:158px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#FFFFFF,#DCEAF8 46%,#A9C7E6 100%);box-shadow:0 10px 0 rgba(20,40,90,.28), 0 0 44px rgba(124,108,255,.65)"></div>
+    <div class="abs emo" style="left:108px;top:122px;font-size:94px;transform:rotate(-14deg)">🧲</div>
+    <!-- pulled metal -->
+    <div class="abs emo" style="left:10px;top:118px;font-size:44px;transform:rotate(-24deg)">🥫</div>
+    <div class="abs emo" style="left:56px;top:236px;font-size:40px;transform:rotate(18deg)">🔧</div>
+    <div class="abs emo" style="left:322px;top:150px;font-size:42px;transform:rotate(28deg)">🥄</div>
+    <div class="bubble amber" style="left:118px;top:-26px;font-size:21px;white-space:nowrap;transform:rotate(-2deg)">MAGNET BALL! pulls metal</div>
+  </div>
+
+  <!-- toast: new discovery -->
+  <div class="panel" style="left:300px;bottom:18px;padding:10px 20px;border-color:rgba(255,178,62,.85);display:flex;align-items:center;gap:12px">
+    <span style="font-size:26px">🧪</span>
+    <div><div style="font-weight:900;font-size:12px;letter-spacing:2.2px;color:#FFB23E">NEW DISCOVERY · 3 / 8</div><div style="font-weight:800;font-size:20px">Magnet Snowball — pulls metal to it</div></div>
+  </div>
+
+  <!-- top HUD -->
+  <div class="hud coral" style="left:20px;top:20px"><span class="em">⏱</span> 0:38</div>
+  <div class="hud" style="left:20px;top:78px;font-size:19px;border-color:rgba(255,90,95,.9)"><span style="color:#FF9DA1">RED</span> 3 &nbsp;—&nbsp; 2 <span style="color:#9DBBFF">BLUE</span></div>
+  <div class="hud blue" style="right:20px;top:20px"><span class="em">👥</span> 8 players · Quick Match</div>
+
+  <!-- alchemy log -->
+  <div class="panel" style="right:20px;top:78px;width:250px;padding:13px 16px">
+    <div style="font-weight:900;font-size:12px;letter-spacing:2.2px;color:#FFB23E;margin-bottom:8px">🧪 ALCHEMY LOG · 3 / 8</div>
+    <div style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;margin-top:4px"><span>🧲</span> Magnet <span style="margin-left:auto;color:#7DF2C0;font-size:13px">USED</span></div>
+    <div style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;margin-top:4px;color:#BFD7EA"><span>🪶</span> Zero-G <span style="margin-left:auto;font-size:13px">SEEN</span></div>
+    <div style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;margin-top:4px;color:#9FB3D9"><span>❓</span> ??? <span style="margin-left:auto;font-size:13px">THROW TO FIND</span></div>
+    <div style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;margin-top:4px;color:#9FB3D9"><span>❓</span> ??? <span style="margin-left:auto;font-size:13px">THROW TO FIND</span></div>
+  </div>
+
+  <!-- bottom hint -->
+  <div class="hud mint" style="left:300px;top:20px;font-size:20px"><span class="em">👆</span> Hold to charge · release to throw</div>
+  `
+};
+</script>
+<script src="slide.js"></script>
+</body></html>

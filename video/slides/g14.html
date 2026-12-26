@@ -1,0 +1,81 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body>
+<script>
+window.GAME = {
+  n: 14, slate: 3, title: 'Snow Globe Detective', size: 76,
+  hook: 'Each case is a tiny snow-globe crime scene. Tilt and shake the globe to roll the snow away and uncover clues.',
+  surprise: 'Hidden under the drifts: fingerprints, stolen goods — and a <b>miniature culprit</b> trying very hard to stay buried.',
+  scores: [7, 8.5, 9, 6.5, 8], verdict: 'MOST ICONIC OBJECTS', vclass: 'good',
+  scene: `
+  <div class="abs" style="inset:0;background:linear-gradient(160deg,#1E2B45 0%,#162137 50%,#0E182A 100%)"></div>
+  <!-- desk + paper -->
+  <div class="abs" style="left:0;right:0;bottom:0;height:150px;background:linear-gradient(180deg,#3B2A22,#241712)"></div>
+  <div class="abs" style="left:560px;top:60px;width:520px;height:520px;border-radius:10px;background:linear-gradient(170deg,#FBF2DE,#EBDAB9);transform:rotate(-1.6deg);box-shadow:0 22px 44px rgba(0,0,0,.5)"></div>
+
+  <!-- the snow globe -->
+  <div class="abs" style="left:86px;top:66px;width:400px;height:400px;border-radius:50%;overflow:hidden;border:11px solid rgba(226,242,255,.3);box-shadow:0 28px 56px rgba(0,0,0,.55), inset 0 0 36px rgba(255,255,255,.25);background:linear-gradient(180deg,#243A6C 0%,#4668AA 44%,#93B9E4 72%,#E4F1FC 100%);transform:rotate(-7deg);z-index:5">
+    <!-- swirling snow -->
+    <div class="abs" style="left:-50px;top:120px;width:520px;height:130px;border-radius:50%;border:10px dashed rgba(255,255,255,.45);transform:rotate(-14deg)"></div>
+    <!-- snow ground -->
+    <div class="abs" style="left:-40px;bottom:-64px;width:500px;height:214px;border-radius:50%;background:radial-gradient(ellipse at 50% 28%,#FFFFFF 0%,#D9E9F9 52%,#B2D0ED 100%)"></div>
+    <!-- tiny bakery with broken window -->
+    <div class="abs" style="left:60px;top:170px;width:104px;height:104px;background:#F3E3C8;border-radius:6px"><div style="position:absolute;left:-10px;top:-38px;width:0;height:0;border-left:62px solid transparent;border-right:62px solid transparent;border-bottom:42px solid #D86A5A"></div><div style="position:absolute;left:12px;top:24px;width:28px;height:28px;border-radius:4px;background:#FFCF70"></div><div style="position:absolute;left:54px;top:22px;width:36px;height:36px;border-radius:4px;background:#16233F"></div><div style="position:absolute;left:64px;top:12px;width:10px;height:10px;background:#BFE3FF;transform:rotate(20deg)"></div><div style="position:absolute;left:78px;top:12px;width:8px;height:8px;background:#BFE3FF;transform:rotate(-14deg)"></div><div style="position:absolute;left:30px;top:66px;width:30px;height:38px;border-radius:4px 4px 0 0;background:#7A4E2E"></div></div>
+    <div class="abs" style="left:96px;top:244px;font-weight:900;font-size:26px">🍪</div>
+    <!-- rolled-away snow clearing: footprint + gumdrop clue -->
+    <div class="abs" style="left:198px;top:292px;width:132px;height:74px;border-radius:50%;background:radial-gradient(ellipse at 52% 46%,#5B7A5B 0%,#48664E 42%,#9DBFDB 56%,#E7F2FC 68%,rgba(231,242,252,0) 74%);box-shadow:0 0 28px rgba(255,178,62,.35)"></div>
+    <div class="abs emo" style="left:216px;top:292px;font-size:40px;transform:rotate(-18deg)">👣</div>
+    <div class="abs" style="left:256px;top:310px;width:16px;height:16px;border-radius:50%;background:#FF5A8A;box-shadow:inset -3px -3px 0 rgba(150,20,70,.4)"></div>
+    <div class="abs" style="left:286px;top:262px;font-size:36px">🔍</div>
+    <!-- the culprit hiding under a remaining snow pile -->
+    <div class="abs" style="left:292px;top:236px;width:92px;height:76px;border-radius:50% 50% 46% 46%/72% 72% 28% 28%;background:radial-gradient(circle at 36% 26%,#fff 0%,#E8F2FB 40%,#C0D8EE 80%,#9CBBDD 100%);box-shadow:0 8px 0 rgba(20,50,100,.22)"></div>
+    <div class="abs emo" style="left:316px;top:262px;font-size:34px">🐦‍⬛</div>
+    <div class="abs" style="left:334px;top:252px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2px #22304F"><div style="position:absolute;left:5px;top:4px;width:6px;height:6px;border-radius:50%;background:#16203F"></div></div>
+    <div class="abs" style="left:286px;top:230px;font-family:'Fredoka';font-weight:700;font-size:30px;color:#FFB23E;text-shadow:0 2px 0 rgba(30,20,0,.5)">!</div>
+    <!-- glass highlight -->
+    <div class="abs" style="left:44px;top:36px;width:56px;height:130px;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.65),rgba(255,255,255,0));transform:rotate(24deg);filter:blur(2px)"></div>
+  </div>
+  <!-- globe base -->
+  <div class="abs" style="left:138px;top:452px;width:294px;height:44px;border-radius:16px;background:linear-gradient(180deg,#DBA24C,#9A6A26);box-shadow:0 14px 0 #5E3F16, 0 30px 40px rgba(0,0,0,.5);transform:rotate(-5deg);z-index:6"></div>
+  <!-- tilt icons -->
+  <div class="abs" style="left:34px;top:212px;font-size:56px;color:#BFD7EA;opacity:.8;transform:rotate(-20deg)">↶</div>
+  <div class="abs" style="left:498px;top:120px;font-size:48px;color:#BFD7EA;opacity:.8;transform:rotate(24deg)">↷</div>
+
+  <!-- case file on paper -->
+  <div class="abs" style="left:600px;top:70px;width:460px;height:500px;color:#22304F;z-index:20;transform:rotate(-1.2deg)">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <div style="font-family:'Fredoka';font-weight:700;font-size:34px;line-height:1">CASE 7</div>
+      <div style="font-weight:900;font-size:13px;letter-spacing:2px;color:#B3443F;border:2px solid #B3443F;padding:3px 9px;border-radius:8px;transform:rotate(4deg)">OPEN</div>
+    </div>
+    <div style="font-weight:800;font-size:22px;margin-top:2px">The Missing Gingerbread Man 🍪</div>
+    <div style="height:3px;background:repeating-linear-gradient(90deg,#22304F 0 10px,transparent 10px 16px);opacity:.4;margin:10px 0 12px"></div>
+    <div style="font-weight:900;font-size:13px;letter-spacing:2px;color:#8A6A3A">EVIDENCE · 2 / 4 UNCOVERED</div>
+    <div style="display:flex;gap:10px;margin-top:8px">
+      <div style="flex:1;border-radius:12px;background:rgba(63,140,100,.14);border:2px solid #3FA36B;padding:8px 10px"><div style="font-size:26px">👣</div><div style="font-weight:900;font-size:15px;line-height:1.15">Footprint</div><div style="font-weight:800;font-size:12px;color:#3B7A58">rolled snow away ✓</div></div>
+      <div style="flex:1;border-radius:12px;background:rgba(63,140,100,.14);border:2px solid #3FA36B;padding:8px 10px"><div style="font-size:26px">🔴</div><div style="font-weight:900;font-size:15px;line-height:1.15">Gumdrop</div><div style="font-weight:800;font-size:12px;color:#3B7A58">dropped by culprit ✓</div></div>
+      <div style="flex:1;border-radius:12px;border:2px dashed #A58B5E;padding:8px 10px;opacity:.8"><div style="font-size:26px">❓</div><div style="font-weight:900;font-size:15px;line-height:1.15">Crumbs</div><div style="font-weight:800;font-size:12px;color:#8A6A3A">under the pile…</div></div>
+    </div>
+    <div style="font-weight:900;font-size:13px;letter-spacing:2px;color:#8A6A3A;margin-top:16px">SUSPECTS</div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <div style="flex:1;border-radius:12px;background:rgba(34,48,79,.08);padding:8px 4px;text-align:center"><div style="font-size:34px">🦊</div><div style="font-weight:900;font-size:13px">Fox</div></div>
+      <div style="flex:1;border-radius:12px;background:rgba(255,90,95,.14);border:2px solid #D9434B;padding:8px 4px;text-align:center"><div style="font-size:34px">🐦‍⬛</div><div style="font-weight:900;font-size:13px">Magpie</div><div style="font-weight:900;font-size:11px;color:#B3443F">MATCH?</div></div>
+      <div style="flex:1;border-radius:12px;background:rgba(34,48,79,.08);padding:8px 4px;text-align:center"><div style="font-size:34px">🐧</div><div style="font-weight:900;font-size:13px">Penguin</div></div>
+      <div style="flex:1;border-radius:12px;background:rgba(34,48,79,.08);padding:8px 4px;text-align:center"><div style="font-size:34px">🧌</div><div style="font-weight:900;font-size:13px">Yeti</div></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:18px">
+      <div style="flex:1;border-radius:12px;background:#FFB23E;color:#2A1B05;font-weight:900;font-size:18px;text-align:center;padding:11px 8px;box-shadow:0 5px 0 #A2670F">SHAKE to roll snow</div>
+      <div style="width:150px;border-radius:12px;background:#22304F;color:#FBF2DE;font-weight:900;font-size:18px;text-align:center;padding:11px 8px;box-shadow:0 5px 0 #0B1226">ACCUSE 🧑‍⚖️</div>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div class="panel" style="left:20px;top:18px;padding:11px 18px;min-width:236px;border-color:rgba(255,178,62,.6);z-index:22">
+    <div style="font-weight:900;font-size:13px;letter-spacing:2.2px;color:#FFB23E">🗂️ CASEBOOK · 5 SOLVED</div>
+    <div style="font-weight:800;font-size:19px;margin-top:3px">Daily Globe unlocks in <b style="color:#7DF2C0">6h 12m</b></div>
+  </div>
+  <div class="hud coral" style="right:20px;top:18px;z-index:22"><span class="em">🔍</span> Clues 2 / 4</div>
+  <div class="hud blue" style="left:20px;bottom:20px;z-index:22"><span class="em">↔</span> Tilt to roll the snow · tap a clue to pin it</div>
+  <div class="hud mint" style="right:20px;bottom:20px;z-index:22"><span class="em">🏆</span> Fastest solve: 0:41 · #7</div>
+  `
+};
+</script>
+<script src="slide.js"></script>
+</body></html>

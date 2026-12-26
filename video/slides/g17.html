@@ -1,0 +1,97 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body>
+<script>
+window.GAME = {
+  n: 17, slate: 3, title: 'Subnivean', size: 96,
+  hook: 'You are a mouse building a cozy burrow beneath the snowfield — while the giant world keeps crashing through from above.',
+  surprise: 'A dropped coin becomes treasure, a lost boot becomes a new room… and a <b>yeti paw</b> becomes a very bad day.',
+  scores: [7.5, 7.5, 8.5, 7, 7], verdict: 'COZY · SLOWER HOOK', vclass: 'mid',
+  scene: `
+  <!-- surface sky -->
+  <div class="abs" style="left:0;right:0;top:0;height:170px;background:linear-gradient(180deg,#A9D2F5 0%,#DCEFFD 60%,#F6FBFF 100%)"></div>
+  <div class="abs" style="left:900px;top:18px;width:56px;height:56px;border-radius:50%;background:#FFF1C9;box-shadow:0 0 34px rgba(255,235,180,.7)"></div>
+  <div class="abs emo" style="left:40px;top:26px;font-size:64px">🌲</div>
+  <div class="abs emo" style="left:130px;top:54px;font-size:46px">🌲</div>
+  <div class="abs emo" style="left:300px;top:40px;font-size:52px">🌲</div>
+  <!-- surface snow crust -->
+  <div class="abs" style="left:0;right:0;top:150px;height:96px;background:linear-gradient(180deg,#FFFFFF 0%,#E4F0FB 46%,#BBD7F0 88%,#8FB3D8 100%);border-radius:0 0 30px 30px/0 0 22px 22px"></div>
+
+  <!-- falling silver coin -->
+  <div class="abs emo" style="left:306px;top:62px;font-size:48px;transform:rotate(18deg);z-index:6">🪙</div>
+  <div class="abs" style="left:322px;top:132px;width:8px;height:30px;border-radius:99px;background:#fff;opacity:.8"></div>
+
+  <!-- giant boot crashing through (left-center) -->
+  <div class="abs" style="left:430px;top:44px;font-size:132px;transform:rotate(26deg);z-index:7;filter:drop-shadow(0 16px 12px rgba(20,40,90,.35))">🥾</div>
+  <div class="abs" style="left:520px;top:176px;width:56px;height:10px;border-radius:99px;background:#6E8FB8;transform:rotate(22deg);z-index:8"></div>
+  <div class="abs" style="left:496px;top:196px;width:46px;height:9px;border-radius:99px;background:#8FB0D4;transform:rotate(-18deg);z-index:8"></div>
+
+  <!-- giant yeti paw at top right -->
+  <div class="abs" style="left:790px;top:20px;font-size:118px;transform:rotate(-10deg);z-index:7">🐾</div>
+  <div class="bubble coral" style="left:846px;top:128px;font-size:18px;white-space:nowrap;transform:rotate(3deg)">…not again!</div>
+  <div class="bubble amber" style="left:566px;top:100px;font-size:18px;white-space:nowrap;transform:rotate(-3deg)">BOOT = new room!</div>
+
+  <!-- underground cutaway -->
+  <div class="abs" style="left:0;right:0;top:236px;bottom:0;background:linear-gradient(180deg,#1E2A5C 0%,#251F4E 40%,#1A1638 100%)"></div>
+  <!-- frost ceiling edge -->
+  <div class="abs" style="left:0;right:0;top:234px;height:16px;background:repeating-linear-gradient(90deg,rgba(200,230,255,.55) 0 16px,rgba(200,230,255,.2) 16px 30px);border-radius:0 0 20px 20px/0 0 12px 12px"></div>
+
+  <!-- tunnels & rooms (SVG) -->
+  <svg class="abs" style="left:0;top:246px" width="1076" height="366" viewBox="0 0 1076 366">
+    <!-- main tunnel -->
+    <path d="M60,190 C180,160 240,210 330,200 C420,190 450,120 560,130 C660,140 690,220 800,210 C900,200 960,160 1040,178" stroke="#3A2A3F" stroke-width="62" fill="none" stroke-linecap="round"/>
+    <path d="M60,190 C180,160 240,210 330,200 C420,190 450,120 560,130 C660,140 690,220 800,210 C900,200 960,160 1040,178" stroke="#D9A873" stroke-width="46" fill="none" stroke-linecap="round"/>
+    <path d="M60,190 C180,160 240,210 330,200 C420,190 450,120 560,130 C660,140 690,220 800,210 C900,200 960,160 1040,178" stroke="#F2C894" stroke-width="30" fill="none" stroke-linecap="round" opacity=".7"/>
+    <!-- room 1: bedroom (left) -->
+    <rect x="52" y="34" width="184" height="110" rx="30" fill="#3A2A3F"/><rect x="58" y="40" width="172" height="98" rx="26" fill="#D9A873"/>
+    <!-- room 2: pantry (center-right) -->
+    <rect x="640" y="28" width="176" height="108" rx="30" fill="#3A2A3F"/><rect x="646" y="34" width="164" height="96" rx="26" fill="#D9A873"/>
+    <!-- room 3: new boot room (right) -->
+    <rect x="868" y="130" width="180" height="112" rx="30" fill="#3A2A3F"/><rect x="874" y="136" width="168" height="100" rx="26" fill="#E6B27C"/>
+  </svg>
+
+  <!-- room contents: bedroom -->
+  <div class="abs emo" style="left:74px;top:288px;font-size:44px">🛏️</div>
+  <div class="abs emo" style="left:140px;top:290px;font-size:34px">🕯️</div>
+  <div class="abs" style="left:150px;top:262px;width:60px;height:46px;border-radius:50%;background:radial-gradient(circle,rgba(255,205,110,.55),transparent 70%)"></div>
+  <div class="abs emo" style="left:176px;top:306px;font-size:36px">🧸</div>
+  <!-- pantry -->
+  <div class="abs emo" style="left:664px;top:270px;font-size:36px">🌰</div>
+  <div class="abs emo" style="left:700px;top:276px;font-size:36px">🍄</div>
+  <div class="abs emo" style="left:742px;top:268px;font-size:36px">🧀</div>
+  <div class="abs emo" style="left:778px;top:292px;font-size:32px">🪙</div>
+  <!-- boot room (crashed boot became room) -->
+  <div class="abs emo" style="left:896px;top:352px;font-size:52px;transform:rotate(-8deg)">🥾</div>
+  <div class="abs emo" style="left:952px;top:354px;font-size:38px">🛋️</div>
+  <div class="abs emo" style="left:990px;top:330px;font-size:30px">🕯️</div>
+  <div class="abs" style="left:846px;top:432px;padding:3px 9px;border-radius:99px;background:rgba(10,20,45,.75);font-weight:900;font-size:11px;letter-spacing:1.3px;color:#7DF2C0;white-space:nowrap;z-index:11">NEW ROOM · BOOT LOUNGE</div>
+
+  <!-- mouse with lantern in tunnel -->
+  <div class="abs" style="left:404px;top:340px;width:160px;height:120px;z-index:9">
+    <div class="abs emo" style="left:34px;top:10px;font-size:62px">🐭</div>
+    <div class="abs emo" style="left:82px;top:20px;font-size:34px">🏮</div>
+    <div class="abs" style="left:78px;top:4px;width:60px;height:60px;border-radius:50%;background:radial-gradient(circle,rgba(255,210,120,.55),transparent 68%);z-index:-1"></div>
+    <div class="abs" style="left:22px;top:70px;font-weight:900;font-size:12px;letter-spacing:1.6px;color:#2A1B05;background:#FFB23E;padding:3px 9px;border-radius:99px;white-space:nowrap">YOU · +1 ROOM</div>
+  </div>
+
+  <!-- smaller items in tunnels -->
+  <div class="abs emo" style="left:210px;top:430px;font-size:30px">🌰</div>
+  <div class="abs emo" style="left:580px;top:414px;font-size:30px">🍄</div>
+  <div class="abs emo" style="left:720px;top:470px;font-size:26px">🌿</div>
+  <div class="abs emo" style="left:330px;top:486px;font-size:28px">🪱</div>
+  <!-- root tendrils -->
+  <div class="abs" style="left:300px;top:236px;width:6px;height:80px;background:#6B4B6E;border-radius:4px;transform:rotate(12deg);opacity:.8"></div>
+  <div class="abs" style="left:700px;top:236px;width:6px;height:60px;background:#6B4B6E;border-radius:4px;transform:rotate(-14deg);opacity:.8"></div>
+
+  <!-- HUD -->
+  <div class="panel" style="left:20px;top:18px;padding:11px 18px;min-width:250px">
+    <div style="font-weight:900;font-size:13px;letter-spacing:2.2px;color:#FFB23E">BURROW · NIGHT 5</div>
+    <div style="font-weight:800;font-size:20px;margin-top:3px">Rooms <b style="color:#7DF2C0">4</b> · Cozy <b style="color:#FFB23E">72%</b></div>
+    <div style="margin-top:7px;height:10px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden"><div style="width:72%;height:100%;border-radius:99px;background:linear-gradient(90deg,#FFB23E,#FF5A5F)"></div></div>
+  </div>
+  <div class="hud coral" style="right:20px;top:26px;z-index:12"><span class="em">⚠️</span> NEXT CRASH IN 0:08 · something big?</div>
+  <div class="hud mint" style="left:20px;bottom:20px"><span class="em">🏡</span> GOAL: 6 rooms before dawn</div>
+  <div class="hud blue" style="right:20px;bottom:20px"><span class="em">🔨</span> Drag items to build · they land on their own</div>
+  `
+};
+</script>
+<script src="slide.js"></script>
+</body></html>

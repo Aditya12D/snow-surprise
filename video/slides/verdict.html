@@ -1,0 +1,107 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+<style>
+  .wrap{position:absolute;left:96px;right:96px;top:124px}
+  .pill{display:inline-flex;align-items:center;gap:12px;font-weight:900;font-size:20px;letter-spacing:3px;color:#FFB23E;border:2px solid rgba(255,178,62,.6);background:rgba(255,178,62,.08);padding:9px 20px;border-radius:999px;text-transform:uppercase}
+  h1{font-family:"Fredoka";font-weight:700;font-size:104px;line-height:.95;letter-spacing:-2px;margin-top:18px;text-shadow:0 8px 0 rgba(5,8,24,.45)}
+  h1 .a{color:#FFB23E}
+  .cols{display:flex;gap:28px;margin-top:34px;align-items:stretch}
+  .win{flex:1.15;border-radius:30px;background:linear-gradient(160deg,rgba(255,178,62,.2),rgba(255,90,95,.1));border:3px solid rgba(255,178,62,.85);padding:26px 30px;position:relative;box-shadow:0 24px 50px rgba(0,0,0,.35)}
+  .win .tag{position:absolute;right:24px;top:-18px;background:#FFB23E;color:#2A1B05;font-weight:900;font-size:18px;letter-spacing:2px;padding:8px 18px;border-radius:999px;box-shadow:0 6px 0 #A2670F}
+  .win .head{display:flex;align-items:center;gap:18px}
+  .win .emo{font-size:72px;line-height:1;filter:drop-shadow(0 8px 8px rgba(0,0,0,.35))}
+  .win .t{font-family:"Fredoka";font-weight:700;font-size:54px;line-height:1;color:#fff}
+  .win .s{font-weight:900;font-size:18px;letter-spacing:2.2px;color:#FFD68C;margin-top:6px}
+  .win p{font-weight:700;font-size:25px;line-height:1.34;color:rgba(247,243,232,.95);margin-top:16px}
+  .win p b{color:#FFD68C}
+  .win .scores{display:flex;gap:10px;margin-top:18px}
+  .win .sc{flex:1;background:rgba(10,15,40,.6);border-radius:14px;padding:9px 6px;text-align:center}
+  .win .sc .l{font-weight:900;font-size:11px;letter-spacing:1.4px;color:#9FB3D9;text-transform:uppercase}
+  .win .sc .v{font-family:"Fredoka";font-weight:700;font-size:28px;line-height:1.1}
+  .win .sc.m .v{color:#FFB23E}.win .sc.e .v{color:#FF5A5F}.win .sc.t .v{color:#7DF2C0}.win .sc.f .v{color:#BFD7EA}.win .sc.v .v{color:#E9D6FF}
+  .side{flex:1;display:flex;flex-direction:column;gap:14px}
+  .card{display:flex;align-items:center;gap:16px;border-radius:22px;background:rgba(10,15,40,.72);border:2px solid rgba(247,243,232,.18);padding:14px 20px}
+  .card .rk{font-family:"Fredoka";font-weight:700;font-size:34px;color:#9FB3D9;width:44px;text-align:center}
+  .card.g .rk{color:#7DF2C0}
+  .card .emo{font-size:46px;line-height:1}
+  .card .tx b{display:block;font-family:"Fredoka";font-weight:700;font-size:30px;line-height:1.05;color:#fff}
+  .card .tx span{display:block;font-weight:800;font-size:19px;color:#BFD7EA;margin-top:3px}
+  .row{display:flex;gap:14px;margin-top:14px}
+  .mini{flex:1;border-radius:20px;background:rgba(10,15,40,.72);border:2px solid rgba(247,243,232,.16);padding:13px 16px;display:flex;align-items:center;gap:12px}
+  .mini .emo{font-size:38px}
+  .mini b{display:block;font-family:"Fredoka";font-weight:700;font-size:23px;line-height:1.06;color:#fff}
+  .mini span{display:block;font-weight:800;font-size:15px;color:#9FB3D9;margin-top:2px}
+  .mini.b{border-color:rgba(255,90,95,.6);background:rgba(255,90,95,.1)}
+  .tiers{display:flex;gap:14px;margin-top:22px;align-items:stretch}
+  .tier{border-radius:18px;padding:11px 18px;background:rgba(10,15,40,.72);border:2px solid rgba(247,243,232,.14);font-weight:800;font-size:19px;color:#CFE0F5;line-height:1.3}
+  .tier b{display:inline-block;font-family:"Fredoka";font-weight:700;font-size:23px;margin-right:8px;padding:0 10px;border-radius:9px;color:#0B1030}
+  .tier.s{flex:1.2;border-color:rgba(255,178,62,.8);background:rgba(255,178,62,.14);color:#fff}
+  .tier.s b{background:#FFB23E}
+  .tier.a{flex:1.5}.tier.a b{background:#7DF2C0}
+  .tier.c{flex:.9}.tier.c b{background:#FF8A8E}
+  .footline{position:absolute;left:96px;right:96px;bottom:48px;display:flex;justify-content:space-between;font-weight:800;font-size:18px;letter-spacing:2.4px;color:rgba(159,179,217,.8);text-transform:uppercase}
+</style></head><body>
+<div class="bg"><svg id="snow" width="1920" height="1080" viewBox="0 0 1920 1080"></svg></div>
+<div class="vignette"></div>
+
+<div class="top">
+  <div class="brand"><span class="dot"></span> RUN &nbsp;·&nbsp; <b>Winter Jam 2026</b> &nbsp;·&nbsp; Snow Surprise</div>
+  <div>The Verdict &nbsp;·&nbsp; 18 → 1</div>
+</div>
+
+<div class="wrap">
+  <div class="pill">🏆 The Verdict · after all 18</div>
+  <h1><span class="a">One idea</span> to lock.</h1>
+
+  <div class="cols">
+    <div class="win">
+      <div class="tag">★ #1 PICK</div>
+      <div class="head">
+        <div class="emo">🪏</div>
+        <div><div class="t">Shovel or Run!</div><div class="s">COZY SNOW-CLEARING JOB · WHERE THE SNOW FIGHTS BACK</div></div>
+      </div>
+      <p>Wins the whole slate because it scores high on <b>every axis at once</b>: an original hook, theme-in-mechanics, comedy that clips itself, and a top-down 2D scope we can actually polish by <b>Jan 11</b>.</p>
+      <div class="scores">
+        <div class="sc m"><div class="l">Metrics</div><div class="v">8.5</div></div>
+        <div class="sc e"><div class="l">Editor</div><div class="v">9</div></div>
+        <div class="sc t"><div class="l">Theme</div><div class="v">9</div></div>
+        <div class="sc f"><div class="l">Feasible</div><div class="v">8.5</div></div>
+        <div class="sc v"><div class="l">Virality</div><div class="v">9</div></div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="card g"><div class="rk">#2</div><div class="emo">🧊</div><div class="tx"><b>The Thaw</b><span>Visual rival · 48-hour pivot target</span></div></div>
+      <div class="card g"><div class="rk">#3</div><div class="emo">🦊</div><div class="tx"><b>Fox Pounce</b><span>Best pivot · one-thumb mobile backup</span></div></div>
+      <div class="card"><div class="rk">#4</div><div class="emo">🌙</div><div class="tx"><b>Don't Wake the Drift</b><span>Tightest new arcade idea · Theme 10/10</span></div></div>
+      <div class="card"><div class="rk">#5</div><div class="emo">📋</div><div class="tx"><b>Frost-Check</b><span>Best new dark horse · "Papers, Please with snowmen"</span></div></div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="mini"><div class="emo">🚪</div><div><b>Who's There?</b><span>Biggest charm gamble · brush-reveal virality</span></div></div>
+    <div class="mini"><div class="emo">❄️</div><div><b>Snowsweeper</b><span>Highest floor · daily habit + shareable grid</span></div></div>
+    <div class="mini b"><div class="emo">🎁</div><div><b>The 25th Layer</b><span>Bolt-on to the winner · 1 layer per day → Jan 11 finale</span></div></div>
+  </div>
+
+  <div class="tiers">
+    <div class="tier s"><b>S</b>Shovel or Run!</div>
+    <div class="tier a"><b>A</b>Fox Pounce · Don't Wake the Drift · The Thaw · Frost-Check · Who's There?</div>
+    <div class="tier c"><b>C</b>Pass: Snowball Alchemist · Snow Angel Trap · Subnivean</div>
+  </div>
+</div>
+
+<div class="footline">
+  <div>Snow Surprise concept reel · built for RUN Winter Jam 2026</div>
+  <div>Mock screenshots · imagined gameplay · not final art</div>
+</div>
+
+<script>
+  const snow = document.getElementById('snow');
+  let s = '';
+  for (let i = 0; i < 60; i++) {
+    const x = (i * 197 + 61) % 1920, y = (i * 131 + 37) % 1080, r = 1.6 + ((i * 7) % 5) * 1.0, o = 0.07 + ((i * 13) % 7) * 0.04;
+    s += `<circle cx="${x}" cy="${y}" r="${r}" fill="#F7F3E8" opacity="${o.toFixed(2)}"/>`;
+  }
+  snow.innerHTML = s;
+</script>
+</body></html>

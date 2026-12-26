@@ -1,0 +1,96 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body>
+<script>
+window.GAME = {
+  n: 3, slate: 1, title: 'Avalanche Excavation', size: 78,
+  hook: 'You and up to 3 rivals race to dig buried loot before the blizzard hits.',
+  surprise: 'Every mound hides treasure, cocoa, a spring trap — or a <b>sleeping yeti</b> that wakes up and chases whoever disturbed it.',
+  scores: [8.5, 8, 9.5, 5.5, 8.5], verdict: 'SOLO + BOTS FIRST', vclass: 'mid',
+  scene: `
+  <div class="abs" style="inset:0;background:linear-gradient(180deg,#8FC6F0 0%,#C6E4F8 34%,#E9F4FC 60%)"></div>
+  <!-- mountain peaks -->
+  <svg class="abs" style="left:0;top:84px" width="1076" height="150" viewBox="0 0 1076 150">
+    <polygon points="0,150 130,30 250,150" fill="#7FA8CF"/>
+    <polygon points="130,30 168,74 146,80 128,62 106,82 92,74" fill="#F4FAFF"/>
+    <polygon points="180,150 340,8 500,150" fill="#6B98C4"/>
+    <polygon points="340,8 392,62 362,70 338,46 310,72 288,62" fill="#F4FAFF"/>
+    <polygon points="430,150 610,24 790,150" fill="#7FA8CF"/>
+    <polygon points="610,24 660,70 634,78 608,58 580,80 560,70" fill="#F4FAFF"/>
+    <polygon points="720,150 880,36 1040,150" fill="#6B98C4"/>
+    <polygon points="880,36 924,78 900,84 878,66 852,86 834,78" fill="#F4FAFF"/>
+  </svg>
+  <!-- snowfield hills -->
+  <div class="abs" style="left:-60px;top:196px;width:620px;height:220px;border-radius:50%;background:radial-gradient(ellipse at 50% 30%,#FFFFFF,#D6E8F7 70%,#C3DBF0)"></div>
+  <div class="abs" style="left:520px;top:186px;width:640px;height:240px;border-radius:50%;background:radial-gradient(ellipse at 50% 30%,#F7FBFF,#CFE4F5 70%,#BBD5EC)"></div>
+  <div class="abs" style="left:0;right:0;top:320px;bottom:0;background:linear-gradient(180deg,#E4F0FA,#C9DFF1 60%,#B4D0E8)"></div>
+
+  <!-- sleeping yeti mound (center-top) -->
+  <div class="pulse" style="left:372px;top:232px;width:332px;height:270px;border-color:rgba(255,90,95,.7);box-shadow:0 0 0 12px rgba(255,90,95,.12),0 0 0 26px rgba(255,90,95,.06)"></div>
+  <div class="abs" style="left:388px;top:232px;width:300px;height:230px;z-index:6">
+    <div class="mound" style="left:0;top:54px;width:300px;height:190px"></div>
+    <div class="abs emo" style="left:78px;top:44px;font-size:124px;opacity:.97">🧌</div>
+    <div class="abs" style="left:196px;top:-8px;font-weight:900;font-size:40px;color:#4E7EAE;letter-spacing:4px;transform:rotate(8deg);text-shadow:0 3px 0 #fff">Z z z</div>
+    <div class="abs" style="left:-12px;top:26px;font-weight:900;font-size:19px;color:#D9434B;background:#fff;padding:5px 12px;border-radius:99px;box-shadow:0 4px 0 rgba(30,50,90,.2);white-space:nowrap;transform:rotate(-5deg)">DO NOT WAKE</div>
+  </div>
+  <div class="bubble coral" style="left:654px;top:304px;font-size:20px;white-space:nowrap;transform:rotate(3deg)">…five more minutes…</div>
+
+  <!-- P1 YOU, digging a mound -->
+  <div class="abs" style="left:120px;top:344px;width:190px;height:180px;z-index:10">
+    <div class="mound" style="left:54px;top:52px;width:124px;height:98px"></div>
+    <div class="abs emo" style="left:74px;top:66px;font-size:56px">🎁</div>
+    <div class="bubble amber" style="left:112px;top:-6px;font-size:22px;transform:rotate(4deg)">+50 · GIFT!</div>
+    <div class="abs" style="left:0;top:0;width:62px;height:62px;border-radius:50%;background:#FFB23E;border:5px solid #fff;box-shadow:0 6px 0 rgba(20,40,80,.25);display:flex;align-items:center;justify-content:center;font-weight:900;color:#2A1B05;font-size:22px">YOU</div>
+    <div class="abs emo" style="left:10px;top:66px;font-size:58px">🧑‍🎄</div>
+    <div class="abs" style="left:-8px;top:150px;font-weight:900;font-size:15px;letter-spacing:1.6px;color:#16203F;background:#7DF2C0;padding:4px 10px;border-radius:99px">1ST · 320</div>
+    <div class="abs" style="left:16px;top:70px;font-size:46px;transform:rotate(-24deg)">🪏</div>
+  </div>
+
+  <!-- P2 rival -->
+  <div class="abs" style="left:742px;top:404px;width:190px;height:180px;z-index:10">
+    <div class="mound" style="left:10px;top:54px;width:120px;height:94px"></div>
+    <div class="abs emo" style="left:34px;top:60px;font-size:52px">☕</div>
+    <div class="bubble" style="left:-6px;top:0;font-size:19px;transform:rotate(-4deg)">HOT COCOA! + speed</div>
+    <div class="abs" style="left:124px;top:0;width:58px;height:58px;border-radius:50%;background:#7C6CFF;border:5px solid #fff;box-shadow:0 6px 0 rgba(20,40,80,.25);display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:19px">MIA</div>
+    <div class="abs emo" style="left:118px;top:62px;font-size:56px;transform:scaleX(-1)">🧑‍🎤</div>
+    <div class="abs" style="left:140px;top:150px;font-weight:900;font-size:15px;letter-spacing:1.6px;color:#fff;background:#5C4DE0;padding:4px 10px;border-radius:99px">2ND · 280</div>
+  </div>
+
+  <!-- P3 rival on spring trap -->
+  <div class="abs" style="left:772px;top:176px;width:220px;height:220px;z-index:10">
+    <div class="mound" style="left:70px;top:64px;width:104px;height:80px"></div>
+    <div class="abs emo" style="left:70px;top:-22px;font-size:72px;transform:rotate(14deg)">🧑‍🚀</div>
+    <div class="abs" style="left:48px;top:118px;font-size:34px">🌀</div>
+    <div class="bubble" style="left:136px;top:64px;font-size:21px;white-space:nowrap;transform:rotate(5deg)">BOING!! 😵</div>
+    <div class="abs" style="left:132px;top:6px;font-weight:900;font-size:14px;letter-spacing:1.6px;color:#fff;background:#E0485A;padding:4px 10px;border-radius:99px;white-space:nowrap">LEO · 210</div>
+  </div>
+
+  <!-- P4 rival digging -->
+  <div class="abs" style="left:420px;top:430px;width:200px;height:150px;z-index:10">
+    <div class="abs emo" style="left:40px;top:0;font-size:64px">🧑‍🔧</div>
+    <div class="abs" style="left:30px;top:58px;font-size:44px;transform:rotate(-20deg)">🪏</div>
+    <div class="mound" style="left:96px;top:52px;width:96px;height:74px"></div>
+    <div class="abs" style="left:150px;top:122px;font-weight:900;font-size:15px;letter-spacing:1.6px;color:#16203F;background:#BFD7EA;padding:4px 10px;border-radius:99px;white-space:nowrap">BOT · 190</div>
+  </div>
+
+  <!-- extra mounds & props -->
+  <div class="mound" style="left:640px;top:520px;width:84px;height:64px"></div>
+  <div class="mound" style="left:137px;top:560px;width:74px;height:56px"></div>
+  <div class="mound" style="left:946px;top:520px;width:86px;height:66px"></div>
+  <div class="abs emo" style="left:20px;top:300px;font-size:64px">🌲</div>
+  <div class="abs emo" style="left:1010px;top:320px;font-size:56px">🌲</div>
+
+  <!-- HUD: top score strip -->
+  <div class="hud amber" style="left:20px;top:20px"><span class="em">⏱</span> 0:47</div>
+  <div class="hud coral" style="right:20px;top:20px"><span class="em">🌨</span> BLIZZARD IN 0:12</div>
+  <div class="panel" style="left:20px;top:84px;padding:9px 16px;display:flex;gap:14px;align-items:center">
+    <div style="font-weight:900;font-size:12px;letter-spacing:2px;color:#9FB3D9">RACE</div>
+    <div style="font-weight:900;font-size:19px;color:#FFB23E">1 YOU 320</div>
+    <div style="font-weight:900;font-size:19px;color:#B9B0FF">2 MIA 280</div>
+    <div style="font-weight:900;font-size:19px;color:#FF9DA1">3 LEO 210</div>
+    <div style="font-weight:900;font-size:19px;color:#BFD7EA">4 BOT 190</div>
+  </div>
+  <div class="hud mint" style="right:20px;top:84px"><span class="em">🏆</span> Bank it or dig one more?</div>
+  `
+};
+</script>
+<script src="slide.js"></script>
+</body></html>

@@ -1,0 +1,101 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body>
+<script>
+window.GAME = {
+  n: 12, slate: 3, title: "Who's There? (Brush Off)", size: 68,
+  hook: 'Every blizzard night, something knocks. Brush the snow off the visitor to see who — or what — is at your door.',
+  surprise: 'A penguin, a lost mailman, a yeti cub, a robot… then decide: <b>let them in or send them away.</b>',
+  scores: [7.5, 8.5, 9.5, 7, 9], verdict: 'BIGGEST CHARM GAMBLE', vclass: 'good',
+  scene: `
+  <div class="abs" style="inset:0;background:linear-gradient(180deg,#2A1B14 0%,#3B271C 50%,#24160F 100%)"></div>
+  <!-- warm cabin wall (right) -->
+  <div class="abs" style="left:716px;top:0;bottom:0;width:360px;background:linear-gradient(180deg,#4A2E1F,#33200F);box-shadow:inset 8px 0 0 rgba(0,0,0,.25)"></div>
+  <!-- doorway opening with blizzard night -->
+  <div class="abs" style="left:34px;top:24px;width:690px;height:564px;border-radius:180px 180px 0 0;overflow:hidden;background:linear-gradient(180deg,#0B1D3E 0%,#163561 46%,#3F6598 80%,#9DB8D8 100%);box-shadow:0 0 0 14px #6B4429, 0 0 0 22px #4A2E1C, 0 0 0 26px #2A1B12">
+    <!-- moon glow + far pines -->
+    <div style="position:absolute;left:96px;top:70px;width:66px;height:66px;border-radius:50%;background:#FFF1CC;box-shadow:0 0 40px rgba(255,240,200,.55)"></div>
+    <div style="position:absolute;left:420px;top:196px;font-size:86px;filter:brightness(.48)">🌲</div>
+    <div style="position:absolute;left:506px;top:228px;font-size:70px;filter:brightness(.52)">🌲</div>
+    <!-- snow ground -->
+    <div style="position:absolute;left:-40px;bottom:-60px;width:790px;height:214px;border-radius:50%;background:radial-gradient(ellipse at 50% 28%,#FFFFFF 0%,#D4E5F6 56%,#A9C7E5 100%)"></div>
+    <!-- warm light spilling from the door -->
+    <div style="position:absolute;left:-120px;bottom:-80px;width:520px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(255,196,92,.45),transparent 66%)"></div>
+
+    <!-- the snow-covered visitor -->
+    <div style="position:absolute;left:150px;top:126px;width:400px;height:420px">
+      <!-- snow-covered half (left) : lumpy silhouette -->
+      <div style="position:absolute;left:22px;top:128px;width:214px;height:262px;border-radius:48% 52% 44% 46%/46% 50% 50% 54%;background:radial-gradient(circle at 36% 26%,#FFFFFF 0%,#E7F1FB 40%,#C3D9EF 78%,#9DBCDD 100%);box-shadow:0 16px 0 rgba(20,50,100,.22)"></div>
+      <div style="position:absolute;left:44px;top:44px;width:170px;height:170px;border-radius:50%;background:radial-gradient(circle at 38% 28%,#FFFFFF 0%,#E7F1FB 42%,#C3D9EF 80%,#9DBCDD 100%);box-shadow:0 10px 0 rgba(20,50,100,.18)"></div>
+      <div style="position:absolute;left:62px;top:14px;width:74px;height:52px;border-radius:40px 40px 12px 12px;background:#F4FAFF;transform:rotate(-6deg)"></div>
+      <div style="position:absolute;left:140px;top:4px;width:36px;height:58px;border-radius:18px;background:#EAF3FC;transform:rotate(14deg)"></div>
+      <!-- snowflake clumps -->
+      <div style="position:absolute;left:84px;top:206px;width:12px;height:12px;border-radius:50%;background:#fff;opacity:.9"></div>
+      <div style="position:absolute;left:170px;top:176px;width:9px;height:9px;border-radius:50%;background:#fff;opacity:.8"></div>
+      <div style="position:absolute;left:132px;top:320px;width:10px;height:10px;border-radius:50%;background:#fff;opacity:.85"></div>
+
+      <!-- revealed half (right): a penguin with a scarf! -->
+      <div style="position:absolute;left:204px;top:128px;width:190px;height:264px;border-radius:40% 60% 56% 44%/48% 52% 48% 52%;overflow:hidden;background:radial-gradient(circle at 42% 20%,#FFE9C4 0%,#F6C777 42%,#D9933F 100%);box-shadow:inset 14px 0 0 rgba(255,255,255,.25), 0 16px 0 rgba(20,50,100,.22)">
+        <div style="position:absolute;left:8px;top:60px;font-size:152px;transform:rotate(4deg);filter:drop-shadow(0 8px 8px rgba(60,30,0,.3))">🐧</div>
+        <div style="position:absolute;left:16px;top:196px;width:148px;height:30px;border-radius:16px;background:#E0485A"></div>
+        <div style="position:absolute;left:122px;top:210px;width:24px;height:64px;border-radius:12px;background:#E0485A;transform:rotate(-10deg)"></div>
+      </div>
+      <!-- brush wipe arc / sparkle -->
+      <div style="position:absolute;left:178px;top:108px;width:220px;height:330px;border-radius:50%;border:5px dashed rgba(255,255,255,.9);border-left-color:transparent;border-bottom-color:transparent;transform:rotate(14deg)"></div>
+      <div style="position:absolute;left:360px;top:96px;font-size:60px;transform:rotate(18deg);filter:drop-shadow(0 8px 8px rgba(0,0,0,.35))">🧤</div>
+      <div style="position:absolute;left:418px;top:70px;font-size:30px">✨</div>
+      <div style="position:absolute;left:410px;top:140px;font-size:24px">✨</div>
+    </div>
+
+    <!-- blizzard snow streaks -->
+    <div style="position:absolute;left:60px;top:160px;width:54px;height:6px;border-radius:99px;background:#fff;opacity:.75;transform:rotate(24deg)"></div>
+    <div style="position:absolute;left:560px;top:120px;width:64px;height:6px;border-radius:99px;background:#fff;opacity:.7;transform:rotate(24deg)"></div>
+    <div style="position:absolute;left:620px;top:270px;width:48px;height:5px;border-radius:99px;background:#fff;opacity:.65;transform:rotate(24deg)"></div>
+    <div style="position:absolute;left:36px;top:330px;width:44px;height:5px;border-radius:99px;background:#fff;opacity:.6;transform:rotate(24deg)"></div>
+    <div style="position:absolute;left:520px;top:40px;width:48px;height:5px;border-radius:99px;background:#fff;opacity:.6;transform:rotate(24deg)"></div>
+    <div style="position:absolute;left:190px;top:74px;width:8px;height:8px;border-radius:50%;background:#fff;opacity:.85"></div>
+    <div style="position:absolute;left:460px;top:120px;width:7px;height:7px;border-radius:50%;background:#fff;opacity:.8"></div>
+    <div style="position:absolute;left:300px;top:40px;width:7px;height:7px;border-radius:50%;background:#fff;opacity:.8"></div>
+  </div>
+
+  <!-- doormat -->
+  <div class="abs" style="left:128px;top:560px;width:470px;height:40px;border-radius:12px;background:linear-gradient(180deg,#8B5E3C,#6B4527);box-shadow:0 6px 0 rgba(0,0,0,.35);z-index:5"></div>
+
+  <!-- speech bubble -->
+  <div class="bubble" style="left:452px;top:180px;font-size:20px;white-space:nowrap;transform:rotate(3deg)">…oh! hello. Got any fish? 🐟</div>
+  <div class="bubble coral" style="left:70px;top:96px;font-size:19px;white-space:nowrap;transform:rotate(-5deg)">was that… a penguin?! 😳</div>
+
+  <!-- reveal progress -->
+  <div class="panel" style="left:60px;bottom:74px;padding:11px 18px;width:420px;z-index:12;border-color:rgba(125,242,192,.6)">
+    <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:900;font-size:14px;letter-spacing:2px;color:#7DF2C0">BRUSHING… 68%</div><div style="font-weight:900;font-size:14px;color:#9FB3D9">🧤 swipe to wipe</div></div>
+    <div style="margin-top:7px;height:12px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden"><div style="width:68%;height:100%;border-radius:99px;background:linear-gradient(90deg,#7DF2C0,#BFE9FF)"></div></div>
+  </div>
+
+  <!-- KNOCK toast -->
+  <div class="hud amber" style="left:56px;top:50px;z-index:14"><span class="em">✊</span> KNOCK KNOCK · 11:48 PM</div>
+
+  <!-- right: guest journal -->
+  <div class="abs" style="left:748px;top:36px;width:308px;padding:18px 20px;border-radius:20px;background:rgba(10,7,4,.55);border:2px solid rgba(255,220,170,.25);color:#F7F3E8;z-index:10">
+    <div style="font-family:'Fredoka';font-weight:700;font-size:26px;color:#FFD27A">Guest Journal</div>
+    <div style="font-weight:900;font-size:12px;letter-spacing:2.2px;color:#C9A57A;margin-top:2px">NIGHT 4 · 9 GUESTS MET</div>
+    <div style="display:flex;gap:10px;margin-top:14px">
+      <div style="flex:1;border-radius:14px;background:rgba(255,255,255,.08);padding:10px 8px;text-align:center"><div style="font-size:40px">🐧</div><div style="font-weight:900;font-size:13px;margin-top:3px">Penguin</div><div style="font-weight:900;font-size:11px;letter-spacing:1.4px;color:#7DF2C0;margin-top:2px">LET IN ✓</div></div>
+      <div style="flex:1;border-radius:14px;background:rgba(255,255,255,.08);padding:10px 8px;text-align:center"><div style="font-size:40px">📮</div><div style="font-weight:900;font-size:13px;margin-top:3px">Mailman</div><div style="font-weight:900;font-size:11px;letter-spacing:1.4px;color:#7DF2C0;margin-top:2px">LET IN ✓</div></div>
+      <div style="flex:1;border-radius:14px;background:rgba(255,255,255,.08);padding:10px 8px;text-align:center"><div style="font-size:40px">🧌</div><div style="font-weight:900;font-size:13px;margin-top:3px">Yeti cub</div><div style="font-weight:900;font-size:11px;letter-spacing:1.4px;color:#FF9DA1;margin-top:2px">SENT AWAY</div></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:10px">
+      <div style="flex:1;border-radius:14px;background:rgba(255,255,255,.05);padding:10px 8px;text-align:center;opacity:.75"><div style="font-size:40px">🤖</div><div style="font-weight:900;font-size:13px;margin-top:3px">Robot?</div><div style="font-weight:900;font-size:11px;letter-spacing:1.4px;color:#C9A57A;margin-top:2px">UNKNOWN</div></div>
+      <div style="flex:1;border-radius:14px;background:rgba(255,255,255,.05);padding:10px 8px;text-align:center;opacity:.75"><div style="font-size:40px">❓</div><div style="font-weight:900;font-size:13px;margin-top:3px">???</div><div style="font-weight:900;font-size:11px;letter-spacing:1.4px;color:#C9A57A;margin-top:2px">UNKNOWN</div></div>
+      <div style="flex:1;border-radius:14px;background:rgba(255,255,255,.05);padding:10px 8px;text-align:center;opacity:.75"><div style="font-size:40px">❓</div><div style="font-weight:900;font-size:13px;margin-top:3px">???</div><div style="font-weight:900;font-size:11px;letter-spacing:1.4px;color:#C9A57A;margin-top:2px">UNKNOWN</div></div>
+    </div>
+    <div style="margin-top:16px;font-weight:800;font-size:16px;color:#E9D6BC;line-height:1.35">Cabin warmth <b style="color:#FFB23E">🔥 72%</b><br>Trust <b style="color:#7DF2C0">♥ 5 guests</b></div>
+    <div style="margin-top:8px;height:10px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden"><div style="width:72%;height:100%;border-radius:99px;background:linear-gradient(90deg,#FFB23E,#FF5A5F)"></div></div>
+  </div>
+
+  <!-- decide buttons -->
+  <div class="btn amber" style="right:262px;bottom:26px;font-size:21px;z-index:14">🏠 Let them in</div>
+  <div class="btn dark" style="right:22px;bottom:26px;font-size:21px;z-index:14">🚪 Send away</div>
+  <div class="hud blue" style="left:60px;bottom:24px;z-index:14"><span class="em">❄</span> Blizzard ends in 4h · 6 more knocks</div>
+  `
+};
+</script>
+<script src="slide.js"></script>
+</body></html>

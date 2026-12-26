@@ -1,0 +1,117 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body>
+<script>
+// calendar strip: Dec 24 -> Jan 11 (19 days); today = index 0? Use Dec 24 as today and layer 7 opened to show mid-event energy.
+const cal = Array.from({ length: 19 }, (_, i) => {
+  const day = i <= 7 ? 24 + i : (i - 7);
+  const m = i <= 7 ? 'Dec' : 'Jan';
+  const done = i < 6;
+  const now = i === 6;
+  const bg = now ? '#FFB23E' : done ? 'rgba(125,242,192,.28)' : 'rgba(255,255,255,.1)';
+  const col = now ? '#2A1B05' : done ? '#BDF8E0' : '#BFD7EA';
+  return `<div style="width:30px;border-radius:9px;background:${bg};box-shadow:${now ? '0 4px 0 #A2670F' : 'inset 0 0 0 2px rgba(255,255,255,.12)'};padding:5px 0 4px;text-align:center;color:${col}">
+    <div style="font-weight:900;font-size:8px;letter-spacing:.8px;opacity:.85">${m}</div>
+    <div style="font-family:Fredoka;font-weight:700;font-size:17px;line-height:1">${day}</div>
+    <div style="font-size:10px;line-height:1.1;height:12px">${now ? '🎁' : done ? '✓' : '·'}</div>
+  </div>`;
+}).join('');
+
+window.GAME = {
+  n: 18, slate: 3, title: 'The 25th Layer', size: 86,
+  hook: 'A 25-metre snow-covered present appears in the town square. One layer unwraps per real day — with a finale on Jan 11.',
+  surprise: 'Every day the town peels one layer and finds a new toy or mini-surprise. <b>Nobody knows what is in the last box.</b>',
+  scores: [8, 7.5, 10, 5.5, 8.5], verdict: 'BOLT-ON ONLY · NOT STANDALONE', vclass: 'mid',
+  scene: `
+  <div class="abs" style="inset:0;background:linear-gradient(180deg,#141338 0%,#2E2566 38%,#6A4590 62%,#E68E7E 86%,#FFC07A 100%)"></div>
+  <!-- stars -->
+  <div class="abs" style="left:70px;top:34px;width:5px;height:5px;border-radius:50%;background:#fff;opacity:.85"></div>
+  <div class="abs" style="left:210px;top:64px;width:4px;height:4px;border-radius:50%;background:#fff;opacity:.7"></div>
+  <div class="abs" style="left:880px;top:30px;width:5px;height:5px;border-radius:50%;background:#fff;opacity:.8"></div>
+  <div class="abs" style="left:990px;top:76px;width:4px;height:4px;border-radius:50%;background:#fff;opacity:.7"></div>
+  <div class="abs" style="left:130px;top:118px;width:4px;height:4px;border-radius:50%;background:#fff;opacity:.6"></div>
+  <div class="abs" style="left:770px;top:92px;width:4px;height:4px;border-radius:50%;background:#fff;opacity:.6"></div>
+  <!-- town silhouettes -->
+  <div class="abs" style="left:20px;top:250px;width:150px;height:130px;background:#231C4E;border-radius:6px 6px 0 0"></div>
+  <div class="abs" style="left:6px;top:224px;width:178px;height:50px;background:#1B1640;clip-path:polygon(50% 0,100% 100%,0 100%)"></div>
+  <div class="abs" style="left:186px;top:276px;width:120px;height:104px;background:#281F58;border-radius:6px 6px 0 0"></div>
+  <div class="abs" style="left:760px;top:268px;width:140px;height:112px;background:#231C4E;border-radius:6px 6px 0 0"></div>
+  <div class="abs" style="left:746px;top:242px;width:168px;height:46px;background:#1B1640;clip-path:polygon(50% 0,100% 100%,0 100%)"></div>
+  <div class="abs" style="left:900px;top:252px;width:150px;height:128px;background:#281F58;border-radius:6px 6px 0 0"></div>
+  <!-- lit windows -->
+  <div class="abs" style="left:50px;top:286px;width:24px;height:28px;border-radius:4px;background:#FFC65C;box-shadow:0 0 22px rgba(255,190,80,.75)"></div>
+  <div class="abs" style="left:104px;top:286px;width:24px;height:28px;border-radius:4px;background:#FFC65C;box-shadow:0 0 22px rgba(255,190,80,.75)"></div>
+  <div class="abs" style="left:226px;top:304px;width:24px;height:28px;border-radius:4px;background:#FFC65C;box-shadow:0 0 22px rgba(255,190,80,.75)"></div>
+  <div class="abs" style="left:790px;top:296px;width:24px;height:28px;border-radius:4px;background:#FFC65C;box-shadow:0 0 22px rgba(255,190,80,.75)"></div>
+  <div class="abs" style="left:944px;top:286px;width:24px;height:28px;border-radius:4px;background:#FFC65C;box-shadow:0 0 22px rgba(255,190,80,.75)"></div>
+  <div class="abs" style="left:996px;top:286px;width:24px;height:28px;border-radius:4px;background:#FFC65C;box-shadow:0 0 22px rgba(255,190,80,.75)"></div>
+  <!-- snow square -->
+  <div class="abs" style="left:-80px;top:370px;width:1240px;height:300px;border-radius:50% 50% 0 0/22% 22% 0 0;background:linear-gradient(180deg,#F3F8FE 0%,#CFE2F5 46%,#A9C5E3 100%)"></div>
+  <!-- string lights -->
+  <svg class="abs" style="left:0;top:150px" width="1076" height="120" viewBox="0 0 1076 120">
+    <path d="M-10,20 Q150,90 320,30" stroke="#FFE1A8" stroke-width="3" fill="none" opacity=".7"/>
+    <path d="M756,30 Q930,96 1090,22" stroke="#FFE1A8" stroke-width="3" fill="none" opacity=".7"/>
+    <circle cx="80" cy="50" r="7" fill="#FFB23E"/><circle cx="170" cy="64" r="7" fill="#FF5A5F"/><circle cx="250" cy="54" r="7" fill="#7DF2C0"/>
+    <circle cx="830" cy="54" r="7" fill="#7DF2C0"/><circle cx="910" cy="66" r="7" fill="#FFB23E"/><circle cx="990" cy="50" r="7" fill="#FF5A5F"/>
+  </svg>
+
+  <!-- THE GIANT PRESENT -->
+  <div class="abs" style="left:392px;top:120px;width:320px;height:420px;z-index:8">
+    <!-- floor layers (bottom -> top), each a wrapped box layer -->
+    <div style="position:absolute;left:0;bottom:0;width:320px;height:76px;border-radius:12px;background:linear-gradient(180deg,#E85A62,#B93A46);box-shadow:0 10px 0 rgba(20,20,60,.25)"></div>
+    <div style="position:absolute;left:8px;bottom:70px;width:304px;height:70px;border-radius:12px;background:linear-gradient(180deg,#F5C24E,#D8952A)"></div>
+    <div style="position:absolute;left:16px;bottom:134px;width:288px;height:64px;border-radius:12px;background:linear-gradient(180deg,#3FB8A8,#228579)"></div>
+    <div style="position:absolute;left:26px;bottom:192px;width:268px;height:58px;border-radius:12px;background:linear-gradient(180deg,#8C6CE0,#6244B8)"></div>
+    <div style="position:absolute;left:36px;bottom:244px;width:248px;height:54px;border-radius:12px;background:linear-gradient(180deg,#F28CB0,#D25F88)"></div>
+    <div style="position:absolute;left:48px;bottom:292px;width:224px;height:50px;border-radius:12px;background:linear-gradient(180deg,#5AA7EE,#3779C4)"></div>
+    <!-- snow-capped top layers -->
+    <div style="position:absolute;left:60px;bottom:336px;width:200px;height:46px;border-radius:16px 16px 10px 10px;background:linear-gradient(180deg,#FFFFFF 0%,#E9F3FC 46%,#C9DFF3 100%);box-shadow:0 6px 0 rgba(20,20,60,.2)"></div>
+    <div style="position:absolute;left:74px;bottom:376px;width:172px;height:38px;border-radius:16px 16px 10px 10px;background:linear-gradient(180deg,#FFFFFF 0%,#E3F0FB 50%,#BFD9F0 100%)"></div>
+    <!-- ribbon -->
+    <div style="position:absolute;left:142px;bottom:0;width:36px;height:380px;background:linear-gradient(90deg,#FFE08A,#FFB23E 50%,#E0932A);opacity:.95"></div>
+    <div style="position:absolute;left:142px;bottom:380px;width:36px;height:12px;background:#FFE08A"></div>
+    <!-- bow -->
+    <div style="position:absolute;left:96px;bottom:384px;font-size:110px;line-height:1;filter:drop-shadow(0 10px 8px rgba(20,20,60,.35))">🎀</div>
+    <!-- layer tag -->
+    <div style="position:absolute;left:212px;bottom:44px;transform:rotate(-4deg);background:#FFF6E0;color:#22304F;font-weight:900;font-size:15px;padding:5px 10px;border-radius:8px;box-shadow:0 4px 0 rgba(20,20,60,.25);white-space:nowrap">peel me! layer 7</div>
+    <!-- sparkle -->
+    <div style="position:absolute;left:40px;bottom:120px;font-size:28px">✨</div>
+    <div style="position:absolute;left:270px;bottom:240px;font-size:26px">✨</div>
+  </div>
+  <!-- crowd looking up -->
+  <div class="abs emo" style="left:292px;top:382px;font-size:56px;z-index:10">🧑‍🎄</div>
+  <div class="abs emo" style="left:244px;top:420px;font-size:44px;z-index:10">⛄</div>
+  <div class="abs emo" style="left:330px;top:432px;font-size:46px;z-index:10">🧒</div>
+  <div class="abs emo" style="left:700px;top:420px;font-size:50px;z-index:10">🐧</div>
+  <div class="abs emo" style="left:744px;top:392px;font-size:54px;z-index:10">🦌</div>
+  <div class="abs emo" style="left:794px;top:436px;font-size:40px;z-index:10">🧒</div>
+  <div class="bubble" style="left:120px;top:376px;font-size:18px;white-space:nowrap;transform:rotate(-3deg)">what's in the last one?!</div>
+
+  <!-- HUD -->
+  <div class="panel" style="left:20px;top:18px;padding:11px 18px;border-color:rgba(255,178,62,.65)">
+    <div style="font-weight:900;font-size:13px;letter-spacing:2.2px;color:#FFB23E">TOWN SQUARE · 25 M PRESENT</div>
+    <div style="font-family:Fredoka;font-weight:700;font-size:31px;line-height:1.05;margin-top:2px">Layer <span style="color:#FFB23E">7</span> of 25 unwrapped today</div>
+    <div style="margin-top:7px;display:flex;gap:5px">${Array.from({ length: 25 }, (_, i) => `<i style="display:block;flex:1;height:11px;border-radius:99px;background:${i < 7 ? '#FFB23E' : 'rgba(255,255,255,.16)'}"></i>`).join('')}</div>
+  </div>
+  <div class="hud coral" style="right:20px;top:20px;z-index:12"><span class="em">⏳</span> Next layer in 11h 20m</div>
+
+  <!-- today's surprise card -->
+  <div class="panel" style="right:20px;top:84px;width:268px;padding:14px 18px;z-index:12;border-color:rgba(255,178,62,.7)">
+    <div style="font-weight:900;font-size:12px;letter-spacing:1.8px;color:#FFB23E;white-space:nowrap">TODAY'S SURPRISE · DAY 7</div>
+    <div style="display:flex;align-items:center;gap:12px;margin-top:8px">
+      <div style="width:58px;height:58px;border-radius:16px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:34px">🧣</div>
+      <div><div style="font-family:Fredoka;font-weight:700;font-size:24px;line-height:1.05">Cozy Scarf</div><div style="font-weight:800;font-size:15px;color:#9FB3D9;margin-top:2px">Equip on your profile</div></div>
+    </div>
+  </div>
+
+  <!-- calendar strip -->
+  <div class="panel" style="left:20px;bottom:18px;padding:10px 12px;display:flex;gap:4px;z-index:14;background:rgba(10,15,40,.92)">
+    ${cal}
+  </div>
+  <div class="panel" style="right:20px;bottom:18px;padding:11px 18px;z-index:14;border-color:rgba(255,90,95,.7)">
+    <div style="font-weight:900;font-size:12px;letter-spacing:2.2px;color:#FF9DA1">FINALE · JAN 11</div>
+    <div style="font-weight:800;font-size:18px;margin-top:2px;white-space:nowrap">Last layer opens · 18 days left 🔥</div>
+  </div>
+  `
+};
+</script>
+<script src="slide.js"></script>
+</body></html>

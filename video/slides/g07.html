@@ -1,0 +1,100 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body>
+<script>
+window.GAME = {
+  n: 7, slate: 2, title: 'Black Ice Delivery', size: 80,
+  hook: 'A micro-precision postal van arcade: fresh snow hides the road, and the road is not what it seems.',
+  surprise: 'Black ice, potholes, trampolines, frozen ponds and <b>secret tunnels</b> — every smooth white patch could be a trap or a shortcut.',
+  scores: [7.5, 7.5, 8.5, 7.5, 8], verdict: 'FUNNY, CROWDED LANE', vclass: 'mid',
+  scene: `
+  <div class="abs" style="inset:0;background:linear-gradient(180deg,#1C2554 0%,#3A3F80 42%,#B36A93 72%,#FFB07A 100%)"></div>
+  <!-- moon -->
+  <div class="abs" style="left:880px;top:36px;width:58px;height:58px;border-radius:50%;background:#FFF3D0;box-shadow:0 0 40px rgba(255,240,200,.55)"></div>
+  <div class="abs" style="left:220px;top:40px;width:4px;height:4px;border-radius:50%;background:#fff;opacity:.8"></div>
+  <div class="abs" style="left:560px;top:28px;width:4px;height:4px;border-radius:50%;background:#fff;opacity:.7"></div>
+  <div class="abs" style="left:690px;top:66px;width:5px;height:5px;border-radius:50%;background:#fff;opacity:.6"></div>
+
+  <!-- distant hills -->
+  <div class="abs" style="left:-40px;top:236px;width:520px;height:160px;border-radius:50%;background:#DCE8F6;opacity:.9"></div>
+  <div class="abs" style="left:420px;top:246px;width:560px;height:150px;border-radius:50%;background:#C9DBEF;opacity:.9"></div>
+  <div class="abs" style="left:880px;top:220px;width:420px;height:180px;border-radius:50%;background:#E6F0FA;opacity:.95"></div>
+  <!-- pine silhouettes -->
+  <div class="abs emo" style="left:26px;top:238px;font-size:62px;filter:brightness(.75)">🌲</div>
+  <div class="abs emo" style="left:96px;top:262px;font-size:46px;filter:brightness(.8)">🌲</div>
+  <div class="abs emo" style="left:946px;top:244px;font-size:58px;filter:brightness(.8)">🌲</div>
+  <div class="abs emo" style="left:1016px;top:266px;font-size:42px;filter:brightness(.85)">🌲</div>
+
+  <!-- houses -->
+  <div class="abs" style="left:176px;top:262px;width:150px;height:122px;background:linear-gradient(180deg,#F1E1C6,#DBBE96);border-radius:6px"></div>
+  <div class="abs" style="left:160px;top:232px;width:182px;height:56px;background:#E0604F;clip-path:polygon(50% 0,100% 100%,0 100%)"></div>
+  <div class="abs" style="left:190px;top:232px;width:34px;height:44px;background:#fff;clip-path:polygon(50% 0,100% 100%,0 100%)"></div>
+  <div class="abs" style="left:214px;top:296px;width:34px;height:34px;border-radius:4px;background:#FFCF70;box-shadow:0 0 22px rgba(255,200,90,.7)"></div>
+  <div class="abs" style="left:276px;top:302px;width:30px;height:82px;border-radius:4px 4px 0 0;background:#6B4630"></div>
+
+  <div class="abs" style="left:700px;top:270px;width:160px;height:114px;background:linear-gradient(180deg,#E9EEF5,#C6D4E4);border-radius:6px"></div>
+  <div class="abs" style="left:684px;top:242px;width:192px;height:52px;background:#3F6FB5;clip-path:polygon(50% 0,100% 100%,0 100%)"></div>
+  <div class="abs" style="left:716px;top:242px;width:36px;height:40px;background:#fff;clip-path:polygon(50% 0,100% 100%,0 100%)"></div>
+  <div class="abs" style="left:738px;top:300px;width:34px;height:34px;border-radius:4px;background:#FFCF70;box-shadow:0 0 22px rgba(255,200,90,.7)"></div>
+  <div class="abs" style="left:796px;top:312px;width:30px;height:72px;border-radius:4px 4px 0 0;background:#5A3D2B"></div>
+
+  <!-- snow field & road -->
+  <div class="abs" style="left:0;right:0;top:372px;height:60px;background:linear-gradient(180deg,#F4FAFF,#D7E8F7)"></div>
+  <div class="abs" style="left:0;right:0;top:428px;height:118px;background:linear-gradient(180deg,#3C4A6A,#242E4A)"></div>
+  <div class="abs" style="left:0;right:0;top:428px;height:9px;background:rgba(255,255,255,.3)"></div>
+  <!-- snow patches on road -->
+  <div class="abs" style="left:40px;top:448px;width:140px;height:26px;border-radius:50%;background:rgba(247,243,232,.85)"></div>
+  <div class="abs" style="left:420px;top:510px;width:120px;height:22px;border-radius:50%;background:rgba(247,243,232,.7)"></div>
+  <div class="abs" style="left:580px;top:452px;width:180px;height:28px;border-radius:50%;background:rgba(247,243,232,.9)"></div>
+  <div class="abs" style="left:900px;top:470px;width:140px;height:30px;border-radius:50%;background:rgba(247,243,232,.88)"></div>
+  <div class="abs" style="left:0;right:0;top:542px;height:70px;background:linear-gradient(180deg,transparent,#1A233C)"></div>
+
+  <!-- black ice hidden in snow patch (shimmer) -->
+  <div class="abs" style="left:612px;top:454px;width:110px;height:20px;border-radius:50%;background:linear-gradient(90deg,rgba(125,220,255,.1),rgba(160,235,255,.95),rgba(125,220,255,.1));filter:blur(1px)"></div>
+  <div class="bubble blue" style="left:560px;top:402px;font-size:17px;padding:6px 11px;background:#9FE3FF;color:#0D3050;white-space:nowrap;transform:rotate(-2deg)">…black ice?!</div>
+
+  <!-- mailboxes / targets -->
+  <div class="abs emo" style="left:330px;top:338px;font-size:56px">📮</div>
+  <div class="bubble amber" style="left:306px;top:296px;font-size:16px;padding:6px 10px;white-space:nowrap;transform:rotate(-2deg)">DROP 2 · +150</div>
+  <div class="abs emo" style="left:880px;top:340px;font-size:52px">📮</div>
+
+  <!-- frozen pond + secret tunnel sign -->
+  <div class="abs" style="left:18px;top:486px;width:190px;height:44px;border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#BFEFFF,#6FC3E8 70%,#3F8FBF)"></div>
+  <div class="abs" style="left:38px;top:496px;font-weight:900;font-size:16px;color:#0E3A5C;letter-spacing:1px">FROZEN POND</div>
+  <div class="abs" style="left:470px;top:540px;width:120px;height:40px;border-radius:50% 50% 0 0;background:#0D1526;box-shadow:inset 0 8px 0 rgba(255,255,255,.14)"></div>
+  <div class="abs emo" style="left:492px;top:548px;font-size:28px">🕳️</div>
+  <div class="bubble" style="left:436px;top:586px;font-size:15px;padding:5px 10px;white-space:nowrap;transform:rotate(-1deg)">secret tunnel? 👀</div>
+
+  <!-- trampoline hidden in snow + van airborne -->
+  <div class="abs" style="left:392px;top:424px;width:150px;height:46px;border-radius:50%;background:radial-gradient(ellipse at 50% 45%,#fff 0%,#D8E9F8 55%,#8FB6DC 70%,rgba(143,182,220,0) 74%);box-shadow:0 0 0 6px rgba(125,242,192,.5)"></div>
+  <div class="bubble mint" style="left:372px;top:380px;font-size:19px;padding:7px 12px;white-space:nowrap;background:#7DF2C0;transform:rotate(-4deg)">BOING!! buried trampoline</div>
+
+  <div class="abs" style="left:386px;top:170px;width:260px;height:230px;z-index:12;transform:rotate(-8deg)">
+    <div class="abs" style="left:-36px;top:96px;width:90px;height:12px;border-radius:99px;background:#fff;opacity:.85"></div>
+    <div class="abs" style="left:-14px;top:70px;width:70px;height:10px;border-radius:99px;background:#fff;opacity:.7"></div>
+    <div class="abs emo" style="left:24px;top:28px;font-size:136px;filter:drop-shadow(0 16px 12px rgba(0,0,0,.35))">🚐</div>
+    <!-- flying parcels -->
+    <div class="abs emo" style="left:124px;top:-16px;font-size:56px;transform:rotate(18deg)">📦</div>
+    <div class="abs emo" style="left:36px;top:-30px;font-size:40px;transform:rotate(-22deg)">📦</div>
+    <div class="abs emo" style="left:86px;top:-56px;font-size:30px;transform:rotate(46deg)">✉️</div>
+    <!-- driver -->
+    <div class="abs emo" style="left:104px;top:60px;font-size:46px">🧑‍✈️</div>
+    <div class="bubble coral" style="left:152px;top:52px;font-size:19px;white-space:nowrap;transform:rotate(5deg)">WHOA—</div>
+  </div>
+
+  <!-- HUD -->
+  <div class="panel" style="left:20px;top:18px;padding:12px 18px;min-width:250px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-weight:900;font-size:13px;letter-spacing:2.2px;color:#FFB23E">ROUTE 9 · SNOW DAY</div><div style="font-weight:900;font-size:24px;color:#FFB23E;font-family:'Fredoka'">0:37</div></div>
+    <div style="font-weight:800;font-size:20px;margin-top:4px">Parcels delivered <b style="color:#7DF2C0">4 / 6</b></div>
+    <div style="margin-top:8px;height:10px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden"><div style="width:66%;height:100%;border-radius:99px;background:linear-gradient(90deg,#7DF2C0,#FFB23E)"></div></div>
+    <div style="font-weight:800;font-size:15px;color:#9FB3D9;margin-top:6px">Fragile cargo <b style="color:#FF9DA1">88%</b> · combo x3</div>
+  </div>
+  <div class="hud coral" style="right:20px;top:20px"><span class="em">📦</span> PERFECT DROP ×3</div>
+  <div class="panel" style="left:20px;bottom:18px;padding:10px 16px;border-color:rgba(255,178,62,.6);display:flex;align-items:center;gap:10px">
+    <span style="font-size:26px">🏆</span>
+    <div><div style="font-weight:900;font-size:12px;letter-spacing:2px;color:#FFB23E">DAILY ROUTE · #0412</div><div style="font-weight:800;font-size:17px">Best: 3,450 · you 2,980 · <b style="color:#FF9DA1">#14</b></div></div>
+  </div>
+  <div class="hud blue" style="right:20px;bottom:20px"><span class="em">📦</span> Hold to brake · tap to hop</div>
+  `
+};
+</script>
+<script src="slide.js"></script>
+</body></html>

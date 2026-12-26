@@ -1,0 +1,90 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body>
+<script>
+window.GAME = {
+  n: 9, slate: 2, title: 'Snow Angel Trap', size: 86,
+  hook: 'A stealth-prank sandbox: wander a snowy park leaving footprints and luring unsuspecting neighbours into what is buried.',
+  surprise: 'Bouncy mushrooms, sleepy badgers, steaming hot springs — the park looks peaceful, but <b>every pile is a prank waiting for a footstep</b>.',
+  scores: [6, 7, 8, 5.5, 7.5], verdict: 'PASS · NPC AI RISK', vclass: 'pass',
+  scene: `
+  <div class="abs" style="inset:0;background:linear-gradient(170deg,#EAF4FC 0%,#D8E9F7 54%,#C8DDF0 100%)"></div>
+  <!-- winding park paths -->
+  <svg class="abs" style="left:0;top:0" width="1076" height="612" viewBox="0 0 1076 612">
+    <path d="M-20,520 C180,470 220,360 400,330 C580,300 640,200 900,170 C1000,158 1060,150 1100,140" stroke="#B9D2E8" stroke-width="76" fill="none" stroke-linecap="round"/>
+    <path d="M-20,520 C180,470 220,360 400,330 C580,300 640,200 900,170 C1000,158 1060,150 1100,140" stroke="#DCEBF8" stroke-width="54" fill="none" stroke-linecap="round" stroke-dasharray="2 22"/>
+  </svg>
+  <!-- pond / hot spring corner -->
+  <div class="abs" style="left:-40px;top:-40px;width:260px;height:190px;border-radius:50%;background:radial-gradient(ellipse at 50% 50%,#BFEFFF,#6FC3E8 60%,#4A9CC8)"></div>
+  <div class="abs" style="left:52px;top:22px;font-weight:900;font-size:17px;color:#0E3A5C;letter-spacing:1.6px;transform:rotate(-6deg)">HOT SPRING ♨</div>
+  <!-- trees -->
+  <div class="abs emo" style="left:880px;top:330px;font-size:96px">🌲</div>
+  <div class="abs emo" style="left:960px;top:420px;font-size:78px">🌲</div>
+  <div class="abs emo" style="left:360px;top:36px;font-size:74px">🌲</div>
+  <div class="abs emo" style="left:120px;top:480px;font-size:70px">🌲</div>
+  <!-- bench + lamp -->
+  <div class="abs" style="left:680px;top:60px;width:120px;height:26px;border-radius:8px;background:#8B5E3C;box-shadow:0 8px 0 #5E3E26"></div>
+  <div class="abs" style="left:700px;top:36px;width:80px;height:14px;border-radius:8px;background:#A8764E"></div>
+  <div class="abs" style="left:540px;top:96px;font-size:44px">🏮</div>
+
+  <!-- half-buried traps with sparkle (not obvious) -->
+  <div class="abs" style="left:446px;top:268px;width:96px;height:64px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#DCEBFA 60%,#B9D4EE);box-shadow:0 8px 0 rgba(30,60,110,.18)"></div>
+  <div class="abs emo" style="left:462px;top:244px;font-size:52px;transform:rotate(-8deg)">🍄</div>
+  <div class="abs" style="left:448px;top:344px;font-weight:900;font-size:14px;letter-spacing:1.6px;color:#5C8FBF;transform:rotate(-4deg)">bouncy mushroom…?</div>
+
+  <div class="abs" style="left:216px;top:404px;width:92px;height:60px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#DCEBFA 60%,#B9D4EE);box-shadow:0 8px 0 rgba(30,60,110,.18)"></div>
+  <div class="abs emo" style="left:232px;top:388px;font-size:44px;transform:rotate(6deg)">♨️</div>
+
+  <div class="abs" style="left:770px;top:236px;width:90px;height:56px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#DCEBFA 60%,#B9D4EE);box-shadow:0 8px 0 rgba(30,60,110,.18)"></div>
+  <div class="abs emo" style="left:788px;top:222px;font-size:40px;transform:rotate(-8deg)">🦡</div>
+
+  <!-- footprints trail -->
+  <div class="abs" style="left:640px;top:372px;width:14px;height:22px;border-radius:50%;background:#9DBCD8;transform:rotate(24deg)"></div>
+  <div class="abs" style="left:684px;top:352px;width:14px;height:22px;border-radius:50%;background:#9DBCD8;transform:rotate(30deg)"></div>
+  <div class="abs" style="left:724px;top:322px;width:14px;height:22px;border-radius:50%;background:#9DBCD8;transform:rotate(34deg)"></div>
+  <div class="abs" style="left:768px;top:300px;width:14px;height:22px;border-radius:50%;background:#9DBCD8;transform:rotate(40deg)"></div>
+  <div class="abs" style="left:606px;top:402px;width:14px;height:22px;border-radius:50%;background:#9DBCD8;transform:rotate(16deg)"></div>
+  <div class="abs" style="left:560px;top:414px;width:14px;height:22px;border-radius:50%;background:#9DBCD8;transform:rotate(8deg)"></div>
+
+  <!-- NPC jogger walking toward mushroom -->
+  <div class="abs" style="left:600px;top:288px;width:200px;height:190px;z-index:12">
+    <div class="abs emo" style="left:28px;top:50px;font-size:84px;transform:scaleX(-1)">🧑‍🦱</div>
+    <div class="abs emo" style="left:40px;top:40px;font-size:38px">🎧</div>
+    <div class="bubble" style="left:112px;top:10px;font-size:19px;white-space:nowrap;transform:rotate(3deg)">la la la… 🎵</div>
+    <div class="abs" style="left:74px;top:118px;font-weight:900;font-size:13px;letter-spacing:1.6px;color:#16203F;background:#BFD7EA;padding:4px 10px;border-radius:99px;white-space:nowrap">UNSUSPECTING · 👀 12%</div>
+  </div>
+
+  <!-- player hiding behind bush, giggling -->
+  <div class="abs" style="left:280px;top:362px;width:220px;height:170px;z-index:13">
+    <div class="abs emo" style="left:80px;top:8px;font-size:76px">🧑‍🎄</div>
+    <div class="abs emo" style="left:22px;top:52px;font-size:74px">🌳</div>
+    <div class="abs emo" style="left:126px;top:44px;font-size:30px">🤭</div>
+    <div class="bubble" style="left:146px;top:-14px;font-size:18px;white-space:nowrap;background:#7DF2C0;transform:rotate(3deg)">heh heh…</div>
+    <div class="abs" style="left:72px;top:118px;font-weight:900;font-size:13px;letter-spacing:1.6px;color:#fff;background:#3F8F7A;padding:4px 10px;border-radius:99px;white-space:nowrap">YOU · HIDDEN</div>
+  </div>
+
+  <!-- victim already launched -->
+  <div class="abs" style="left:824px;top:392px;width:250px;height:190px;z-index:14">
+    <div class="abs emo" style="left:96px;top:4px;font-size:72px;transform:rotate(142deg)">🧑‍🦰</div>
+    <div class="bubble coral" style="left:14px;top:-4px;font-size:21px;white-space:nowrap;transform:rotate(-5deg)">WAAAH!!</div>
+    <div class="abs" style="left:108px;top:94px;font-size:32px">💥</div>
+    <div class="abs emo" style="left:178px;top:66px;font-size:48px">🦡</div>
+    <div class="abs" style="left:108px;top:150px;font-weight:900;font-size:14px;letter-spacing:1.6px;color:#fff;background:#E0485A;padding:4px 10px;border-radius:99px;white-space:nowrap">PRANK #3 · +250</div>
+  </div>
+
+  <!-- HUD -->
+  <div class="panel" style="left:20px;top:178px;padding:12px 18px;min-width:236px">
+    <div style="font-weight:900;font-size:13px;letter-spacing:2.2px;color:#FFB23E">SNOW ANGEL PARK · DUSK</div>
+    <div style="font-weight:800;font-size:21px;margin-top:4px">Pranks landed <b style="color:#7DF2C0">3 / 5</b></div>
+    <div style="margin-top:7px;height:10px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden"><div style="width:60%;height:100%;border-radius:99px;background:linear-gradient(90deg,#7DF2C0,#FFB23E)"></div></div>
+    <div style="font-weight:800;font-size:16px;color:#9FB3D9;margin-top:7px">Suspicion <b style="color:#FF9DA1">👀 12%</b> · don't get caught!</div>
+  </div>
+  <div class="hud coral" style="right:20px;top:20px"><span class="em">⏱</span> Dusk ends in 1:20</div>
+  <div class="panel" style="left:20px;bottom:18px;padding:10px 16px;border-color:rgba(255,178,62,.6);display:flex;align-items:center;gap:10px">
+    <span style="font-size:26px">🍄</span>
+    <div><div style="font-weight:900;font-size:12px;letter-spacing:2px;color:#FFB23E">NEXT PRANK</div><div style="font-weight:800;font-size:17px">Lure the jogger to the bouncy mushroom · 2 steps left</div></div>
+  </div>
+  <div class="hud blue" style="left:392px;top:20px"><span class="em">👣</span> Move = footprints · whistle = lure</div>
+  `
+};
+</script>
+<script src="slide.js"></script>
+</body></html>

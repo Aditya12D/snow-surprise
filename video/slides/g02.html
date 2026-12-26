@@ -1,0 +1,126 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body>
+<script>
+window.GAME = {
+  n: 2, slate: 1, title: 'The Thaw', size: 96,
+  hook: 'Melt the snow with a hairdryer before your battery dies — and find what is frozen underneath.',
+  surprise: 'Thaw a patch and you might free a clue, a way out… or a <b>grumpy snow-creature</b> that was better left frozen.',
+  scores: [8, 9, 9.5, 7.5, 8.5], verdict: 'VISUAL RIVAL', vclass: 'good',
+  scene: `
+  <div class="abs" style="inset:0;background:linear-gradient(180deg,#081A30 0%,#0F3052 38%,#0C2440 100%)"></div>
+  <!-- stars -->
+  <div class="abs" style="left:40px;top:16px;width:5px;height:5px;border-radius:50%;background:#fff;opacity:.7"></div>
+  <div class="abs" style="left:250px;top:34px;width:4px;height:4px;border-radius:50%;background:#fff;opacity:.5"></div>
+  <div class="abs" style="left:540px;top:12px;width:5px;height:5px;border-radius:50%;background:#fff;opacity:.6"></div>
+  <div class="abs" style="left:690px;top:40px;width:4px;height:4px;border-radius:50%;background:#fff;opacity:.5"></div>
+  <div class="abs" style="left:840px;top:18px;width:5px;height:5px;border-radius:50%;background:#fff;opacity:.7"></div>
+
+  <!-- frozen town silhouettes -->
+  <div class="abs" style="left:20px;top:74px;width:150px;height:130px;background:#0B2138;border-radius:8px 8px 0 0"></div>
+  <div class="abs" style="left:0;top:96px;width:190px;height:40px;background:#0A1D33;clip-path:polygon(50% 0,100% 100%,0 100%)"></div>
+  <div class="abs" style="left:196px;top:52px;width:120px;height:152px;background:#0D2742;border-radius:8px 8px 0 0"></div>
+  <div class="abs" style="left:182px;top:70px;width:148px;height:44px;background:#0A1D33;clip-path:polygon(50% 0,100% 100%,0 100%)"></div>
+  <div class="abs" style="left:350px;top:84px;width:170px;height:120px;background:#0B2138;border-radius:8px 8px 0 0"></div>
+  <div class="abs" style="left:334px;top:104px;width:202px;height:44px;background:#0A1D33;clip-path:polygon(50% 0,100% 100%,0 100%)"></div>
+  <div class="abs" style="left:560px;top:64px;width:130px;height:140px;background:#0D2742;border-radius:8px 8px 0 0"></div>
+  <div class="abs" style="left:546px;top:82px;width:158px;height:42px;background:#0A1D33;clip-path:polygon(50% 0,100% 100%,0 100%)"></div>
+  <div class="abs" style="left:730px;top:90px;width:160px;height:114px;background:#0B2138;border-radius:8px 8px 0 0"></div>
+  <div class="abs" style="left:716px;top:108px;width:188px;height:42px;background:#0A1D33;clip-path:polygon(50% 0,100% 100%,0 100%)"></div>
+  <div class="abs" style="left:920px;top:58px;width:136px;height:146px;background:#0D2742;border-radius:8px 8px 0 0"></div>
+  <div class="abs" style="left:906px;top:78px;width:164px;height:44px;background:#0A1D33;clip-path:polygon(50% 0,100% 100%,0 100%)"></div>
+  <!-- lit windows -->
+  <div class="abs" style="left:50px;top:110px;width:30px;height:34px;border-radius:4px;background:#FFC65C;box-shadow:0 0 26px rgba(255,190,80,.8)"></div>
+  <div class="abs" style="left:228px;top:92px;width:28px;height:34px;border-radius:4px;background:#FFC65C;box-shadow:0 0 26px rgba(255,190,80,.8)"></div>
+  <div class="abs" style="left:262px;top:92px;width:28px;height:34px;border-radius:4px;background:#3D6A93"></div>
+  <div class="abs" style="left:420px;top:120px;width:30px;height:36px;border-radius:4px;background:#FFC65C;box-shadow:0 0 26px rgba(255,190,80,.8)"></div>
+  <div class="abs" style="left:596px;top:98px;width:28px;height:34px;border-radius:4px;background:#3D6A93"></div>
+  <div class="abs" style="left:766px;top:122px;width:32px;height:34px;border-radius:4px;background:#FFC65C;box-shadow:0 0 26px rgba(255,190,80,.8)"></div>
+  <div class="abs" style="left:962px;top:92px;width:30px;height:36px;border-radius:4px;background:#FFC65C;box-shadow:0 0 26px rgba(255,190,80,.8)"></div>
+
+  <!-- snowfield -->
+  <div class="abs" style="left:0;right:0;top:188px;bottom:0;background:radial-gradient(900px 320px at 46% 40%,#E9F4FC 0%,#C4DBEE 46%,#8FB4D6 100%)"></div>
+  <div class="abs" style="left:0;right:0;top:184px;height:16px;background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,0))"></div>
+  <!-- sparkle dots on snow -->
+  <div class="abs" style="left:120px;top:240px;width:6px;height:6px;border-radius:50%;background:#fff;opacity:.8"></div>
+  <div class="abs" style="left:880px;top:236px;width:5px;height:5px;border-radius:50%;background:#fff;opacity:.8"></div>
+  <div class="abs" style="left:940px;top:560px;width:6px;height:6px;border-radius:50%;background:#fff;opacity:.7"></div>
+  <div class="abs" style="left:60px;top:560px;width:5px;height:5px;border-radius:50%;background:#fff;opacity:.7"></div>
+
+  <!-- frozen exit door (top right) -->
+  <div class="abs" style="left:884px;top:372px;width:130px;height:156px;border-radius:14px 14px 6px 6px;background:linear-gradient(180deg,#3A6E9B,#224B70);border:6px solid #BFE3FF;box-shadow:0 12px 0 rgba(20,50,90,.35), inset 0 0 0 3px rgba(255,255,255,.2)">
+    <div style="position:absolute;left:14px;top:14px;right:14px;height:30px;border-radius:8px;background:#FFB23E;color:#2A1B05;font-weight:900;font-size:18px;display:flex;align-items:center;justify-content:center;letter-spacing:2px">EXIT</div>
+    <div style="position:absolute;left:20px;top:70px;font-size:56px">🚪</div>
+    <!-- frost layer -->
+    <div style="position:absolute;left:-4px;right:-4px;bottom:-4px;height:74px;border-radius:0 0 8px 8px;background:linear-gradient(180deg,rgba(255,255,255,.25),rgba(226,243,255,.92));backdrop-filter:blur(2px)"></div>
+  </div>
+  <div class="hud blue" style="left:910px;top:326px;font-size:17px;padding:6px 14px">❄ ICE 74%</div>
+
+  <!-- already melted spot: clue briefcase -->
+  <div class="abs" style="left:150px;top:430px;width:190px;height:120px;border-radius:50%;background:radial-gradient(ellipse at 50% 45%,#5A4636 0%,#3B2E26 55%,rgba(60,80,110,.25) 72%,transparent 75%);box-shadow:inset 0 0 0 8px rgba(185,222,248,.55)"></div>
+  <div class="abs" style="left:196px;top:418px;font-size:66px;transform:rotate(-8deg);filter:drop-shadow(0 8px 8px rgba(0,0,0,.4))">🧳</div>
+  <div class="bubble amber" style="left:126px;top:388px;font-size:18px;white-space:nowrap;transform:rotate(-2deg)">CLUE · Skating Pass</div>
+  <!-- steam wisps -->
+  <div class="abs" style="left:232px;top:380px;width:16px;height:46px;border-radius:50%;background:rgba(255,255,255,.5);filter:blur(6px)"></div>
+  <div class="abs" style="left:270px;top:368px;width:12px;height:38px;border-radius:50%;background:rgba(255,255,255,.4);filter:blur(5px)"></div>
+
+  <!-- melting spot being heated -->
+  <div class="abs" style="left:520px;top:400px;width:290px;height:190px;border-radius:50%;background:radial-gradient(ellipse at 52% 48%,#4E3A2D 0%,#3A2B22 38%,#8DB5D8 50%,#D6E9F8 60%,#EDF6FD 72%,rgba(237,246,253,0) 76%);box-shadow:0 0 60px rgba(255,170,70,.35)"></div>
+  <div class="abs" style="left:592px;top:436px;border-radius:50%;background:radial-gradient(ellipse at 50% 50%,#2E2119 0%,#4A3526 60%,rgba(74,53,38,0) 72%)" ></div>
+  <div class="abs" style="left:620px;top:448px;font-size:74px;filter:drop-shadow(0 8px 8px rgba(0,0,0,.45))">🗝️</div>
+  <div class="bubble" style="left:566px;top:340px;font-size:19px;white-space:nowrap">NEW! · Frozen Locker Key</div>
+  <!-- steam puffs -->
+  <div class="abs" style="left:640px;top:372px;width:22px;height:58px;border-radius:50%;background:rgba(255,255,255,.55);filter:blur(7px)"></div>
+  <div class="abs" style="left:690px;top:352px;width:16px;height:46px;border-radius:50%;background:rgba(255,255,255,.42);filter:blur(6px)"></div>
+  <div class="abs" style="left:744px;top:500px;width:18px;height:22px;border-radius:0 0 50% 50%;background:#BFE8FF;transform:rotate(12deg);box-shadow:0 10px 0 -3px #8FD0F5"></div>
+
+  <!-- heat cone -->
+  <svg class="abs" style="left:448px;top:360px" width="300" height="230" viewBox="0 0 300 230">
+    <defs><linearGradient id="heat" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFD27A" stop-opacity=".95"/><stop offset=".5" stop-color="#FF8A4A" stop-opacity=".5"/><stop offset="1" stop-color="#FF5A5F" stop-opacity="0"/>
+    </linearGradient></defs>
+    <polygon points="6,108 300,24 300,214 6,130" fill="url(#heat)" style="filter:blur(3px)"/>
+    <polygon points="10,108 120,78 120,158 10,128" fill="#FFF1C9" opacity=".75" style="filter:blur(3px)"/>
+  </svg>
+
+  <!-- player with hairdryer -->
+  <div class="abs" style="left:330px;top:410px;width:140px;height:150px;z-index:12">
+    <div style="position:absolute;left:30px;top:30px;width:80px;height:80px;border-radius:50%;background:#F2C79E;box-shadow:inset -6px -6px 0 rgba(150,90,60,.18)"></div>
+    <div style="position:absolute;left:16px;top:12px;width:108px;height:52px;border-radius:54px 54px 14px 14px;background:linear-gradient(180deg,#2FB6A8,#1B7F78)"></div>
+    <div style="position:absolute;left:54px;top:-12px;width:34px;height:34px;border-radius:50%;background:#FFF6E5"></div>
+    <div style="position:absolute;left:50px;top:60px;width:9px;height:9px;border-radius:50%;background:#22304F"></div>
+    <div style="position:absolute;left:82px;top:60px;width:9px;height:9px;border-radius:50%;background:#22304F"></div>
+    <div style="position:absolute;left:62px;top:82px;width:20px;height:8px;border-radius:0 0 20px 20px;background:#8A3B3B"></div>
+    <div style="position:absolute;left:24px;top:106px;width:92px;height:60px;border-radius:28px 28px 18px 18px;background:linear-gradient(180deg,#F0665B,#C4433B)"></div>
+    <div style="position:absolute;left:98px;top:96px;font-size:52px;transform:rotate(12deg);filter:drop-shadow(0 6px 5px rgba(0,0,0,.3))">💨</div>
+  </div>
+
+  <!-- grumpy thawing creature -->
+  <div class="abs" style="left:30px;top:262px;width:260px;height:210px;z-index:9">
+    <div class="mound" style="left:0;top:40px;width:250px;height:160px"></div>
+    <div class="abs emo" style="left:74px;top:22px;font-size:96px">🧌</div>
+    <div class="bubble" style="left:196px;top:-26px;font-size:18px;white-space:nowrap;transform:rotate(2deg)">mmph… who woke me?</div>
+    <div class="abs" style="left:22px;top:64px;font-weight:900;font-size:34px;color:#5C8FBF;letter-spacing:3px;transform:rotate(-12deg)">z z</div>
+  </div>
+
+  <!-- HUD -->
+  <div class="panel" style="left:20px;top:18px;padding:12px 18px;min-width:270px;border-color:rgba(191,227,255,.5)">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="font-weight:900;font-size:14px;letter-spacing:2.2px;color:#BFE3FF">🔋 BATTERY · HEATER</div>
+      <div style="font-weight:900;font-size:26px;color:#FFB23E;font-family:'Fredoka'">38%</div>
+    </div>
+    <div style="margin-top:7px;height:14px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden">
+      <div style="width:38%;height:100%;border-radius:99px;background:linear-gradient(90deg,#FF5A5F,#FFB23E);box-shadow:0 0 16px rgba(255,178,62,.8)"></div>
+    </div>
+    <div style="font-weight:800;font-size:15px;color:#9FB3D9;margin-top:6px">Clues 2 / 3 · Exit found? <b style="color:#7DF2C0">Not yet</b></div>
+  </div>
+  <div class="hud coral" style="right:20px;top:22px"><span class="em">❄</span> Whiteout in 0:12</div>
+  <div class="hud blue" style="left:330px;top:20px">📍 Old Town Square</div>
+  <div class="panel" style="left:20px;bottom:18px;padding:10px 16px;border-color:rgba(125,242,192,.5);display:flex;align-items:center;gap:10px">
+    <span style="font-size:24px">🧰</span>
+    <div><div style="font-weight:900;font-size:12px;letter-spacing:2px;color:#7DF2C0">FIELD NOTES · 2 / 14</div><div style="font-weight:800;font-size:17px">Skating Pass · Locker Key</div></div>
+  </div>
+  <div style="position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(180deg,transparent,rgba(6,16,34,.55));pointer-events:none;z-index:15"></div>
+  `
+};
+</script>
+<script src="slide.js"></script>
+</body></html>

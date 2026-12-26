@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <!-- Locked viewport: RUN games are fullscreen mobile apps; never let the page zoom or scroll. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="description" content="A cozy snow-clearing job where the snow fights back. Clear driveways, dodge traffic, and dig up weird things buried in the snow." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%233e7bd6'/%3E%3Ctext x='50' y='72' font-size='62' text-anchor='middle'%3E%F0%9F%AA%8F%3C/text%3E%3C/svg%3E" />
+    <!-- ADAPT: game title -->
+    <title>Shovel or Run!</title>
+    <style>
+        /* Boot cover: inlined (not in the bundle's CSS) so the screen is black
+           from the very first paint, before any JS or bundled CSS loads. */
+        #boot-cover {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: #000;
+            opacity: 1;
+            transition: opacity 0.35s ease-out;
+            pointer-events: none; /* if boot hangs, taps still reach the app */
+        }
+        #boot-cover.hidden { opacity: 0; }
+    </style>
+</head>
+<body>
+    <div id="boot-cover"></div>
+    <script>
+        // Safety net: never leave the player staring at a black screen. If the
+        // module bundle fails to load or boot throws before lifting the cover,
+        // fade it out anyway after 4s so whatever rendered is visible.
+        setTimeout(function () {
+            var c = document.getElementById('boot-cover');
+            if (c && !c.classList.contains('hidden')) c.classList.add('hidden');
+        }, 4000);
+    </script>
+    <div id="root"></div>
+    <script type="module" src="./src/main.tsx"></script>
+</body>
+</html>

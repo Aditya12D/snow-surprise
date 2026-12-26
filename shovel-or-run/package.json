@@ -1,0 +1,51 @@
+{
+    "name": "shovel-or-run",
+    "version": "1.0.0",
+    "description": "A cozy snow-clearing job where the snow fights back. Clear driveways, dodge traffic, and dig up weird things buried in the snow.",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "vite",
+        "_build": "tsc --noEmit && vite build",
+        "build": "npm run _build",
+        "build:bundled": "cross-env RUNDOT_GAME_DISABLE_EMBEDDED_LIBS=true npm run _build",
+        "preview": "vite preview",
+        "deploy": "npm run build && rundot deploy"
+    },
+    "keywords": [
+        "cozy",
+        "arcade",
+        "snow",
+        "winter",
+        "funny"
+    ],
+    "license": "SEE LICENSE IN LICENSE.txt",
+    "allowScripts": {
+        "@firebase/util": true,
+        "@series-inc/rundot-game-sdk": true,
+        "esbuild": true,
+        "fsevents": true,
+        "protobufjs": true
+    },
+    "dependencies": {
+        "@fontsource-variable/fredoka": "^6.0.0",
+        "@fontsource-variable/inter": "^5.3.1",
+        "@fontsource-variable/nunito": "^6.0.0",
+        "@fontsource/ibm-plex-sans": "^5.3.1",
+        "@series-inc/rundot-game-sdk": "5.34.0",
+        "pixi.js": "8.19.0",
+        "react": "19.2.4",
+        "react-dom": "19.2.4"
+    },
+    "devDependencies": {
+        "@tailwindcss/vite": "^4.1.5",
+        "@types/react": "^19.0.0",
+        "@types/react-dom": "^19.0.0",
+        "@vitejs/plugin-react": "^4.4.1",
+        "cross-env": "^7.0.3",
+        "firebase": "^12.16.0",
+        "tailwindcss": "^4.1.5",
+        "typescript": "^7.0.2",
+        "vite": "^6.3.5"
+    }
+}

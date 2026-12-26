@@ -1,0 +1,70 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body>
+<script>
+const NUM = { 1: '#2F6FD6', 2: '#2E9B62', 3: '#D9434B', 4: '#7C4DC4' };
+function tile(kind, val) {
+  const base = 'width:74px;height:74px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-family:Fredoka;font-weight:700;font-size:36px;position:relative;';
+  if (kind === 'u') return `<div style="${base}background:radial-gradient(circle at 36% 28%,#FFFFFF 0%,#E4F0FB 40%,#BFD9F0 76%,#96B8D9 100%);box-shadow:0 6px 0 #7FA3C8, inset 0 -6px 10px rgba(110,150,200,.4)"><span style="position:absolute;left:14px;top:12px;width:9px;height:9px;border-radius:50%;background:#fff;opacity:.9"></span></div>`;
+  if (kind === 'f') return `<div style="${base}background:radial-gradient(circle at 36% 28%,#FFFFFF 0%,#E4F0FB 40%,#BFD9F0 76%,#96B8D9 100%);box-shadow:0 6px 0 #7FA3C8, inset 0 -6px 10px rgba(110,150,200,.4)"><span style="font-family:'Segoe UI Emoji';font-size:36px;filter:drop-shadow(0 4px 3px rgba(0,0,0,.25))">🚩</span></div>`;
+  if (kind === 'y') return `<div style="${base}background:linear-gradient(180deg,#FFE3E3,#FFC7C9);box-shadow:0 6px 0 #D98A8E, inset 0 0 0 3px #F3A6AA"><span style="font-family:'Segoe UI Emoji';font-size:42px">🧌</span></div>`;
+  if (kind === 'n') return `<div style="${base}background:rgba(240,248,255,.95);box-shadow:inset 0 0 0 3px rgba(140,180,220,.38);color:${NUM[val]}">${val}</div>`;
+  return `<div style="${base}background:rgba(240,248,255,.95);box-shadow:inset 0 0 0 3px rgba(140,180,220,.38)"><span style="font-family:'Segoe UI Emoji';font-size:38px;filter:drop-shadow(0 4px 3px rgba(0,0,0,.2))">${val}</span></div>`;
+}
+const rows = [
+  [['n', 1], ['i', '🧣'], ['u'], ['f'], ['n', 2], ['n', 1], ['u']],
+  [['n', 1], ['n', 1], ['n', 2], ['n', 1], ['n', 2], ['f'], ['n', 1]],
+  [['i', '☕'], ['u'], ['n', 1], ['n', 1], ['f'], ['n', 2], ['n', 1]],
+  [['n', 2], ['n', 1], ['n', 1], ['u'], ['n', 2], ['n', 2], ['f']],
+  [['y'], ['n', 1], ['f'], ['n', 2], ['n', 1], ['n', 2], ['i', '🎁']],
+];
+const grid = rows.map(r => `<div style="display:flex;gap:10px">${r.map(([k, v]) => tile(k, v)).join('')}</div>`).join('');
+const mini = rows.map(r => `<div style="display:flex;gap:3px">${r.map(([k, v]) => {
+  const bg = k === 'u' ? '#3A4E78' : k === 'f' ? '#FF5A5F' : k === 'y' ? '#FFB23E' : '#DCEBFA';
+  return `<i style="display:block;width:15px;height:15px;border-radius:4px;background:${bg}"></i>`;
+}).join('')}</div>`).join('');
+
+window.GAME = {
+  n: 15, slate: 3, title: 'Snowsweeper', size: 96,
+  hook: 'A daily deduction puzzle: the numbers tell you how many surprises sit in the neighbouring mounds.',
+  surprise: 'Flag the <b>sleeping yetis</b>, dig the safe mounds, and uncover the buried village — then share your daily grid.',
+  scores: [8.5, 6.5, 8, 9, 7], verdict: 'HIGH FLOOR, LOW CEILING', vclass: 'mid',
+  scene: `
+  <div class="abs" style="inset:0;background:linear-gradient(170deg,#DCEAF8 0%,#EAF4FC 44%,#C5DCEF 100%)"></div>
+  <!-- soft snowfall dots -->
+  <div class="abs" style="left:20px;top:30px;width:7px;height:7px;border-radius:50%;background:#fff;opacity:.9"></div>
+  <div class="abs" style="left:610px;top:70px;width:6px;height:6px;border-radius:50%;background:#fff;opacity:.8"></div>
+  <div class="abs" style="left:140px;top:560px;width:7px;height:7px;border-radius:50%;background:#fff;opacity:.8"></div>
+
+  <div class="abs" style="left:36px;top:96px;display:flex;flex-direction:column;gap:10px;z-index:8">${grid}</div>
+
+  <!-- top HUD -->
+  <div class="hud blue" style="left:36px;top:24px"><span class="em">⏱</span> 1:42</div>
+  <div class="hud amber" style="left:176px;top:24px"><span class="em">🧌</span> Yetis to flag: 1 left</div>
+
+  <!-- bottom hint -->
+  <div class="hud blue" style="left:36px;top:534px"><span class="em">👆</span> Tap = dig &nbsp;·&nbsp; 🚩 button = flag</div>
+
+  <!-- right panel -->
+  <div class="panel" style="left:650px;top:24px;width:398px;height:560px;padding:20px 22px;background:rgba(10,15,40,.92)">
+    <div style="font-weight:900;font-size:13px;letter-spacing:2.4px;color:#FFB23E">DAILY PUZZLE · #128</div>
+    <div style="font-family:'Fredoka';font-weight:700;font-size:38px;line-height:1;margin-top:4px">Snowsweeper</div>
+    <div style="font-weight:800;font-size:17px;color:#BFD7EA;margin-top:7px;white-space:nowrap">Same grid for everyone · resets in <b style="color:#7DF2C0">9h 14m</b></div>
+
+    <div style="display:flex;gap:10px;margin-top:14px">
+      <div style="flex:1;border-radius:14px;background:rgba(255,255,255,.07);padding:9px 12px"><div style="font-weight:900;font-size:11px;letter-spacing:1.6px;color:#9FB3D9">STREAK</div><div style="font-family:'Fredoka';font-weight:700;font-size:25px;color:#FFB23E;white-space:nowrap;margin-top:2px">🔥 14 days</div></div>
+      <div style="flex:1;border-radius:14px;background:rgba(255,255,255,.07);padding:9px 12px"><div style="font-weight:900;font-size:11px;letter-spacing:1.6px;color:#9FB3D9">BURIED VILLAGE</div><div style="font-family:'Fredoka';font-weight:700;font-size:25px;color:#7DF2C0;white-space:nowrap;margin-top:2px">6 / 15</div></div>
+    </div>
+
+    <div style="font-weight:900;font-size:12px;letter-spacing:2.2px;color:#9FB3D9;margin-top:15px">YOUR GRID SO FAR</div>
+    <div style="display:flex;flex-direction:column;gap:4px;margin-top:8px;background:rgba(255,255,255,.06);border-radius:14px;padding:10px;align-self:flex-start;width:max-content">${mini}</div>
+
+    <div style="display:flex;gap:10px;margin-top:15px">
+      <div style="flex:1;border-radius:14px;background:#FF5A5F;color:#fff;font-weight:900;font-size:19px;text-align:center;padding:11px 6px;box-shadow:0 6px 0 #9E2631;white-space:nowrap">SHARE 📤</div>
+      <div style="flex:1;border-radius:14px;background:#FFB23E;color:#2A1B05;font-weight:900;font-size:19px;text-align:center;padding:11px 6px;box-shadow:0 6px 0 #A2670F;white-space:nowrap">DIG 🪏</div>
+    </div>
+    <div style="font-weight:800;font-size:15px;color:#9FB3D9;margin-top:12px;white-space:nowrap">No guessing needed — every yeti is deducible 🧠</div>
+  </div>
+  `
+};
+</script>
+<script src="slide.js"></script>
+</body></html>
