@@ -29,6 +29,18 @@ export interface SaveData {
     runs: number;
     /** jobs completed count */
     jobsDone: number;
+    /** Daily Mystery Street progress */
+    daily: DailySave;
+}
+
+export interface DailySave {
+    /** UTC day last cleared ('' = never) */
+    last: string;
+    /** consecutive days cleared, ending at `last` */
+    streak: number;
+    /** UTC day `best` belongs to */
+    bestDay: string;
+    best: number;
 }
 
 export function defaultSave(): SaveData {
@@ -45,6 +57,7 @@ export function defaultSave(): SaveData {
         totalTips: 0,
         runs: 0,
         jobsDone: 0,
+        daily: { last: '', streak: 0, bestDay: '', best: 0 },
     };
 }
 
@@ -74,6 +87,8 @@ function sanitize(raw: unknown): SaveData {
             upgrades[k] = Math.min(5, Math.floor(num((r.upgrades as Record<string, number>)[k], 0)));
         }
     }
+    const d: Partial<DailySave> = r.daily && typeof r.daily === 'object' ? r.daily : {};
+    const day = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) ? v : '');
     return {
         v: 1,
         wallet: num(r.wallet, 0),
@@ -87,6 +102,7 @@ function sanitize(raw: unknown): SaveData {
         totalTips: num(r.totalTips, 0),
         runs: Math.floor(num(r.runs, 0)),
         jobsDone: Math.floor(num(r.jobsDone, 0)),
+        daily: { last: day(d.last), streak: Math.floor(num(d.streak, 0)), bestDay: day(d.bestDay), best: num(d.best, 0) },
     };
 }
 

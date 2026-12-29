@@ -7,6 +7,31 @@ This file is the single source of truth for picking the project up cold. Read §
 
 ---
 
+## 0. UPDATE, Dec 29, 2026 (read first; overrides anything below that disagrees)
+
+**Submitting takes TWO steps.** Going public does not enter the jam. Once the game is public AND approved, open Creator Hub and click **Enter the jam** on the Snow Surprise card, then pick the game, before Jan 11 noon PT. Updates never reset the entry.
+
+**Decision:** keep "Shovel or Run!" (the user approved the gameplay changes below and gave a free hand on balance).
+
+**Done since the original handoff**
+- Real 512x512 `public/thumbnail.jpg` (source: `scripts/thumbnail/`). Private deploys work.
+- **Mimic on the first driveway of Job 1**, visible from the first frame. Job 1 is `gentle`: hits never take the last heart.
+- **House mimic:** after `job.houseAt` driveways, that house wakes, hops after the player, and is beaten with 3 BONKs or outrun. Jobs 1, 4, 6, 8, 10 and every daily. The clock stops if the street is already clear.
+- **Snowfalls (`JobDef.waves`):** jobs 3-6 are buried twice, 7-10 three times; +1 heart per new snowfall. Replaces `job.items` / `job.hazards`.
+- **Daily Mystery Street** (`DAILY_ID = 0`, `dailyJob(dayKey)`): same street for everyone per UTC day, 4 twists, streak bonus, own leaderboard mode `mystery` (`rundot/leaderboard.config.json`). Unlocks after Job 1.
+- **Replays are shuffled** once a street has a star. Share button on result cards (`src/game/host.ts`). Haptics, slow-mo, camera zoom, snow spray, falling snow. 15th journal item (Angry Doorbell).
+- **Input bug fixed:** a held finger stopped steering once the player reached it. The "Automated test pointer rule" in section 9 no longer applies. The new-item card also no longer blocks touches.
+- **Rebalanced** from bot data: shovel reach, walk speed, digging drag, combo thresholds (5/15/35/60), timers, star pars, upgrade prices. The numbers in sections 2, 5 and 10 are out of date; `content.ts` is the truth.
+
+**Tests**
+- `npm.cmd run dev -- --port 5199 --strictPort`, then `node scripts/bot.mjs sim` (all jobs, dailies, failures, streaks), `node scripts/bot.mjs career 7` (balance report), `node scripts/bot.mjs shots`, `node scripts/drag.mjs` (real pointer input).
+- `npm.cmd run preview -- --port 4173 --strictPort`, then `node scripts/smoke.mjs` and `node scripts/smoke-play.mjs` (rewritten; plays Job 1 on the production build).
+- The bot is a model of a player, not a real one. **Difficulty still needs real phone playtests.**
+
+**Still open:** phone test inside RUN (sound, saves after force-quit, haptics, share sheet, daily leaderboard); eligibility; the 50,000-credit code; permission to go public.
+
+---
+
 ## 1. Mission, deadline, judging
 
 | Item | Value |

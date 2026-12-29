@@ -6,9 +6,11 @@
  * JournalPanel and ShopPanel are also reused from the main menu with a
  * custom onClose.
  */
-import type { ReactNode } from 'react';
-import { ITEMS, UPGRADES, itemById } from '../game/content.ts';
+import { useState, type ReactNode } from 'react';
+import { DAILY_ID, ITEMS, UPGRADES, itemById } from '../game/content.ts';
 import { sfx } from '../game/audio.ts';
+import { bragLine, shareRun } from '../game/host.ts';
+import { DailyBoardCard, DailyButton } from './Daily.tsx';
 import {
     buyUpgrade,
     closeOverlay,
@@ -19,6 +21,7 @@ import {
     store,
     toggleSound,
     useStore,
+    type JobResult,
 } from '../state/store.ts';
 
 function tap(): void {
@@ -106,6 +109,27 @@ function Row({ label, value }: { label: string; value: string }) {
     );
 }
 
+function ShareRow({ r }: { r: JobResult }) {
+    const [state, setState] = useState<'idle' | 'busy' | 'shared' | 'failed'>('idle');
+    return (
+        <div className="mt-2 flex items-center gap-2 rounded-2xl bg-amber-50 p-2 pl-3">
+            <p className="min-w-0 flex-1 font-body text-[12px] font-bold leading-snug text-inksoft">“{bragLine(r)}”</p>
+            <Btn
+                tone="ghost"
+                size="sm"
+                className="shrink-0"
+                onClick={() => {
+                    if (state === 'busy') return;
+                    setState('busy');
+                    void shareRun(r).then((ok) => setState(ok ? 'shared' : 'failed'));
+                }}
+            >
+                {state === 'shared' ? '✓ Link ready' : state === 'failed' ? 'Try again' : '📣 Share'}
+            </Btn>
+        </div>
+    );
+}
+
 /* ------------------------------------------------------------------ */
 /* Pause                                                               */
 /* ------------------------------------------------------------------ */
@@ -121,7 +145,7 @@ function PauseCard() {
                     <div className="text-5xl leading-none">☕</div>
                     <h2 className="mt-1 font-game text-3xl font-bold leading-none">Cocoa break</h2>
                     <p className="mt-1 font-body text-sm font-bold text-inksoft">
-                        Job {jobId} · {jobName}
+                        {jobId === DAILY_ID ? 'Mystery Street' : `Job ${jobId}`} · {jobName}
                     </p>
                 </div>
                 <div className="mt-4 grid gap-2">
@@ -165,7 +189,7 @@ function CompleteCard() {
             <Card>
                 <div className="text-center">
                     <div className="font-game text-[11px] font-bold tracking-[0.25em] text-amber-600">
-                        JOB {r.jobId} OF {r.jobCount} · COMPLETE
+                        {r.daily ? 'MYSTERY STREET' : `JOB ${r.jobId} OF ${r.jobCount}`} · COMPLETE
                     </div>
                     <h2 className="mt-0.5 font-game text-[28px] font-bold leading-tight">{r.jobName}</h2>
                     <p className="font-body text-[13px] font-bold text-inksoft">{r.tagline}</p>
@@ -178,13 +202,16 @@ function CompleteCard() {
                 <div className="mt-3 space-y-1 rounded-2xl bg-white p-3 font-body text-[15px] font-bold shadow-inner">
                     <Row label="Tips earned" value={`+${r.tips}`} />
                     {r.clearBonus > 0 && <Row label={`Speed bonus (${r.timeLeft}s left)`} value={`+${r.clearBonus}`} />}
+                    {r.daily && r.daily.streakBonus > 0 && (
+                        <Row label={`🔥 ${r.daily.streak}-day streak bonus`} value={`+${r.daily.streakBonus}`} />
+                    )}
                     <div className="flex items-center justify-between border-t-2 border-dashed border-slate-200 pt-1 font-game text-xl font-bold">
                         <span>Total</span>
-                        <span className="text-emerald-600">+{r.total} tips</span>
+                        <span className="text-emerald-600">+{r.total + (r.daily?.streakBonus ?? 0)} tips</span>
                     </div>
                     {r.isNewBest && (
                         <div className="pt-0.5 text-center font-game text-[11px] font-bold tracking-[0.18em] text-amber-600">
-                            ★ NEW BEST FOR THIS STREET ★
+                            {r.daily ? '★ YOUR BEST TODAY ★' : '★ NEW BEST FOR THIS STREET ★'}
                         </div>
                     )}
                     {r.foundThisRun.length > 0 && (
@@ -208,8 +235,14 @@ function CompleteCard() {
                         🔓 New street unlocked: {r.nextJobName}!
                     </div>
                 )}
-                <div className="mt-4 grid gap-2">
-                    {r.nextJobId ? (
+                {r.daily && <DailyBoardCard />}
+                <ShareRow r={r} />
+                <div className="mt-3 grid gap-2">
+                    {r.daily ? (
+                        <Btn tone="sun" className="w-full" onClick={() => playJob(store.get().save.currentJob)}>
+                            🪏 Back to work
+                        </Btn>
+                    ) : r.nextJobId ? (
                         <Btn
                             tone="sun"
                             className="w-full"
@@ -223,6 +256,7 @@ function CompleteCard() {
                             🏆 Every street is sparkling clean!
                         </Btn>
                     )}
+                    {!r.daily && <DailyButton from="complete" />}
                     <div className="grid grid-cols-2 gap-2">
                         <Btn tone="ghost" onClick={() => playJob(r.jobId)}>
                             ↺ Replay
@@ -231,7 +265,7 @@ function CompleteCard() {
                             🛠 Upgrades
                         </Btn>
                     </div>
-                    {r.nextJobId !== null && (
+                    {(r.daily || r.nextJobId !== null) && (
                         <Btn tone="dark" className="w-full" onClick={() => goMenu()}>
                             All streets
                         </Btn>
@@ -254,12 +288,14 @@ function FailedCard() {
         <Backdrop>
             <Card>
                 <div className="text-center">
-                    <div className="text-5xl leading-none">{timeUp ? '⏰' : '🥶'}</div>
-                    <h2 className="mt-1 font-game text-3xl font-bold leading-none">{timeUp ? "Time's up!" : 'Snowed in!'}</h2>
+                    <div className="text-5xl leading-none">{timeUp ? '⏰' : r.lastHit === 'house' ? '🏠' : '🥶'}</div>
+                    <h2 className="mt-1 font-game text-3xl font-bold leading-none">{timeUp ? "Time's up!" : r.lastHit === 'house' ? 'The house won!' : 'Snowed in!'}</h2>
                     <p className="mt-1.5 font-body text-sm font-bold leading-snug text-inksoft">
                         {timeUp
                             ? 'The street beat the clock this time. Chain combos and grab the weird things for extra tips!'
-                            : 'Too many tumbles in one shift. Warm up with some cocoa and try again!'}
+                            : r.lastHit === 'house'
+                              ? 'Flattened by real estate. It hops slowly: circle around, face it, and BONK three times!'
+                              : 'Too many tumbles in one shift. Warm up with some cocoa and try again!'}
                     </p>
                 </div>
                 <div className="mt-3 rounded-2xl bg-white p-3 text-center shadow-inner">
@@ -277,7 +313,8 @@ function FailedCard() {
                         </div>
                     )}
                 </div>
-                <div className="mt-4 grid gap-2">
+                <ShareRow r={r} />
+                <div className="mt-3 grid gap-2">
                     <Btn tone="sun" className="w-full" onClick={() => playJob(r.jobId)}>
                         ↺ Try again
                     </Btn>

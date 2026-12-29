@@ -8,7 +8,7 @@
  * store every frame re-renders React every frame.
  */
 import { useSyncExternalStore } from 'react';
-import { UPGRADES, type UpgradeId } from '../game/content.ts';
+import { DAILY_ID, UPGRADES, type UpgradeId } from '../game/content.ts';
 import { writeSave, type SaveData } from '../game/save.ts';
 import { sceneHandle } from '../game/bridge.ts';
 import { sfx } from '../game/audio.ts';
@@ -42,7 +42,15 @@ export interface JobResult {
     isNewBest: boolean;
     jobCount: number;
     nextJobName: string | null;
+    /** what landed the final hit, when reason === 'hearts' */
+    lastHit: HitReason | null;
+    /** did a house wake up, and did the player win? */
+    house: 'none' | 'chased' | 'bonked';
+    /** Daily Mystery Street extras (null on regular jobs) */
+    daily: { streak: number; streakBonus: number } | null;
 }
+
+export type HitReason = 'chomp' | 'ball' | 'car' | 'house';
 
 export interface Toast {
     id: number;
@@ -89,6 +97,8 @@ export interface AppState {
     toast: Toast | null;
     newItem: NewItemCard | null;
     result: JobResult | null;
+    /** bumped once a daily score submission settles, so the board refetches */
+    boardSeq: number;
 
     /* ---- persistent save ---- */
     save: SaveData;
@@ -118,6 +128,7 @@ let state: AppState = {
     toast: null,
     newItem: null,
     result: null,
+    boardSeq: 0,
     save: null as unknown as SaveData,
 };
 
@@ -188,7 +199,7 @@ function commitSave(next: SaveData): void {
 /** Start (or retry) a job. From the menu this mounts the game; in-game it resets the scene. */
 export function playJob(jobId: number): void {
     const s = state;
-    if (s.save.currentJob !== jobId) {
+    if (jobId !== DAILY_ID && s.save.currentJob !== jobId) {
         commitSave({ ...s.save, currentJob: jobId });
     }
     store.patch({ jobId, result: null, overlay: 'none', overlayReturn: 'none', newItem: null, toast: null });

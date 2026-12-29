@@ -5,7 +5,8 @@ import { store } from './state/store.ts';
 import { initSdk, registerLifecycles } from './sdk/runSdk.ts';
 import { warmAssets } from './assets/preload.ts';
 import { loadSave, flushSaveNow } from './game/save.ts';
-import { JOBS } from './game/content.ts';
+import { DAILY_ID, JOBS } from './game/content.ts';
+import { syncClock, launchedForDaily } from './game/host.ts';
 import { sfx } from './game/audio.ts';
 import { funnel, track } from './game/telemetry.ts';
 import './styles/app.css';
@@ -27,6 +28,11 @@ async function boot() {
     const startJob = Math.max(1, Math.min(JOBS.length, save.currentJob, save.unlocked));
     store.patch({ save, jobId: startJob });
     if (save.currentJob !== startJob) store.patch({ save: { ...save, currentJob: startJob } });
+
+    // Fire now, read at step 6: neither may delay boot.
+    void syncClock();
+    let openDaily = false;
+    void launchedForDaily().then((yes) => (openDaily = yes));
 
     // 3. Mount React. `phase` starts at 'loading', so this paints the
     //    loading screen (progress bar at 0%).
@@ -55,6 +61,9 @@ async function boot() {
     // 6. Loading done — straight into play, not the menu. Games that open on
     //    gameplay retain far better than games that open on a title screen or
     //    a Play button; the menu stays reachable from pause / complete / quit.
+    //    A shared "daily" link opens today's street, but only for players who
+    //    already know the ropes; newcomers start on Job 1.
+    if (openDaily && save.jobsDone > 0) store.patch({ jobId: DAILY_ID });
     store.patch({ phase: 'playing' });
 
     // Audio needs a user gesture on most browsers: unlock on the first one.

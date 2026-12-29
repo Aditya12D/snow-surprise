@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { ITEMS, JOBS, getJob } from '../game/content.ts';
 import { sfx } from '../game/audio.ts';
 import { playJob, toggleSound, useStore } from '../state/store.ts';
+import { DailyButton } from './Daily.tsx';
 import { JournalPanel, ShopPanel } from './Overlays.tsx';
 
 export default function MainMenu() {
@@ -72,7 +73,7 @@ export default function MainMenu() {
                         {[
                             { icon: '🪏', title: 'Shovel', text: 'Walk and the shovel clears snow in front of you.' },
                             { icon: '🔥', title: 'Combo', text: 'Chain cleans back-to-back for up to 5× tips.' },
-                            { icon: '😳', title: 'Surprise', text: 'Some piles bite. Bonk them — or run!' },
+                            { icon: '😳', title: 'Surprise', text: 'Some piles bite. So do some houses. Bonk or run!' },
                         ].map((c) => (
                             <div
                                 key={c.title}
@@ -84,6 +85,10 @@ export default function MainMenu() {
                             </div>
                         ))}
                     </div>
+                </div>
+
+                <div className="mb-3">
+                    <DailyButton from="menu" />
                 </div>
 
                 {/* current job card */}

@@ -1,0 +1,19 @@
+{
+  "requiresToken": false,
+  "minScore": 0,
+  "maxScore": 100000,
+  "minDurationSec": 5,
+  "maxDurationSec": 600,
+  "modes": {
+    "default": { "displayName": "All Streets" },
+    "mystery": { "displayName": "Daily Mystery Street" }
+  },
+  "periods": {
+    "alltime": { "displayName": "All Time", "type": "alltime" },
+    "daily": { "displayName": "Today", "type": "daily" }
+  },
+  "antiCheat": {
+    "enableRateLimit": true,
+    "minTimeBetweenSubmissionsSec": 15
+  }
+}

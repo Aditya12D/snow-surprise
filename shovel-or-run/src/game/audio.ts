@@ -178,6 +178,18 @@ class SfxEngine {
         this.noise(0.12, { filter: 'bandpass', freq: 2200, gain: 0.14 });
     }
 
+    /** A whole house waking up: long, low and wrong. */
+    roar(): void {
+        this.tone(95, 1.0, { type: 'sawtooth', gain: 0.24, to: 38, attack: 0.12 });
+        this.tone(143, 0.9, { type: 'square', gain: 0.1, to: 52, attack: 0.15 });
+        this.noise(1.0, { filter: 'lowpass', freq: 700, to: 120, gain: 0.3, attack: 0.1 });
+    }
+
+    stomp(): void {
+        this.tone(88, 0.18, { type: 'sine', gain: 0.3, to: 36 });
+        this.noise(0.14, { filter: 'lowpass', freq: 420, to: 140, gain: 0.2 });
+    }
+
     sinkhole(): void {
         this.tone(760, 0.5, { type: 'sine', gain: 0.15, to: 85 });
         this.noise(0.42, { filter: 'bandpass', freq: 1500, to: 260, gain: 0.16 });

@@ -15,6 +15,7 @@ import {
     CELL_COLS,
     CELL_ROWS,
     CELLS_PER_DW,
+    DAILY_ID,
     DRIVE_H,
     DRIVE_W,
     HOUSE_H,
@@ -24,18 +25,22 @@ import {
     ROAD,
     ROW_Y,
     cellCenter,
+    dailyJob,
     getDw,
     getJob,
     itemById,
+    previousDay,
+    shuffledJob,
     tuning,
     type DwRect,
     type JobDef,
 } from './content.ts';
-import { store, pushToast, setOverlay, closeOverlay, type JobResult, type Toast } from '../state/store.ts';
+import { store, pushToast, setOverlay, closeOverlay, type HitReason, type JobResult, type Toast } from '../state/store.ts';
 import { setSceneHandle } from './bridge.ts';
 import { sfx } from './audio.ts';
 import { writeSave, type SaveData } from './save.ts';
 import { track, funnel, submitScore } from './telemetry.ts';
+import { buzz, today } from './host.ts';
 import {
     CAR_COLORS,
     EMOJI_FONT,
@@ -43,15 +48,18 @@ import {
     INK,
     MINT,
     ROOFS,
+    drawHouseFace,
     drawMimicFace,
     makeCar,
     makeDrift,
     makeHouse,
+    makeHouseMimic,
     makeMimic,
     makePine,
     makePlayer,
     makeSnowman,
     makeSnowTile,
+    type HouseMimicArt,
     type MimicArt,
     type PlayerArt,
 } from './art.ts';
@@ -75,6 +83,9 @@ const Y_MIN = 150;
 const Y_MAX = 1262;
 const PLAYER_R = 16;
 const CLEAR_POP = 0.18;
+/** Pushing snow is work: walk speed factor while the shovel is biting. */
+const DIG_DRAG = 0.5;
+const DIG_DRAG_TIME = 0.16;
 
 const HOUSE_RECTS: { x: number; y: number; w: number; h: number }[] = (() => {
     const out: { x: number; y: number; w: number; h: number }[] = [];
@@ -90,10 +101,18 @@ function clamp(v: number, a: number, b: number): number {
     return v < a ? a : v > b ? b : v;
 }
 
-function collideHouses(px: number, py: number, r: number): { x: number; y: number } {
+function houseRoof(index: number): (typeof ROOFS)[number] {
+    const row = index % 4;
+    return ROOFS[(row + (index < 4 ? 0 : 2)) % ROOFS.length];
+}
+
+/** `skip` is the index of a house that has walked off its plot (-1 = none). */
+function collideHouses(px: number, py: number, r: number, skip: number): { x: number; y: number } {
     let x = px;
     let y = py;
-    for (const h of HOUSE_RECTS) {
+    for (let i = 0; i < HOUSE_RECTS.length; i++) {
+        if (i === skip) continue;
+        const h = HOUSE_RECTS[i];
         const minX = h.x - r;
         const maxX = h.x + h.w + r;
         const minY = h.y - r;
@@ -120,10 +139,9 @@ function easeOutBack(t: number): number {
     return 1 + c3 * k * k * k + c1 * k * k;
 }
 
-/** Combo → tip multiplier (1x for 1-4 cells, 2x at 5, 3x at 10, 4x at 15, 5x at 20+). */
+/** Combo → tip multiplier: 2x at 5, 3x at 15, 4x at 35, 5x at 60. Top tips need an unbroken street. */
 function multiplier(combo: number): number {
-    if (combo <= 0) return 1;
-    return 1 + Math.min(4, Math.floor(combo / 5));
+    return combo >= 60 ? 5 : combo >= 35 ? 4 : combo >= 15 ? 3 : combo >= 5 ? 2 : 1;
 }
 
 function multColor(mult: number): number {
@@ -160,6 +178,8 @@ interface CellState {
     cleared: boolean;
     snow: Graphics;
     popT: number;
+    /** >0 while the tile is still falling into place */
+    fallT: number;
     itemId: string | null;
     hazard: HazardKind | null;
     mimic: Mimic | null;
@@ -175,6 +195,24 @@ interface Mimic {
     hitCd: number;
     wob: number;
     cell: CellState | null;
+}
+
+/** A house that woke up when its driveway was cleared. */
+interface BigHouse {
+    art: HouseMimicArt;
+    index: number;
+    homeX: number;
+    homeY: number;
+    x: number;
+    y: number;
+    /** dizzy/home are harmless; the job may finish once we get there */
+    state: 'rumble' | 'chase' | 'stun' | 'dizzy' | 'home';
+    t: number;
+    /** seconds of chasing left before it gives up */
+    stamina: number;
+    hp: number;
+    hitCd: number;
+    hop: number;
 }
 
 interface Pickup {
@@ -260,6 +298,8 @@ export function createGameScene(app: Application, stage: Stage): Scene {
     const carLayer = new Container();
     const ballLayer = new Container();
     const mimicLayer = new Container();
+    const bigLayer = new Container();
+    const flakeLayer = new Container();
     const playerLayer = new Container();
     const partLayer = new Container();
     const floatLayer = new Container();
@@ -274,8 +314,10 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         carLayer,
         ballLayer,
         mimicLayer,
+        bigLayer,
         playerLayer,
         partLayer,
+        flakeLayer,
         floatLayer,
         bannerLayer
     );
@@ -289,12 +331,22 @@ export function createGameScene(app: Application, stage: Stage): Scene {
 
     /* ---------------- particle pool ---------------- */
     const particles: Particle[] = [];
-    for (let i = 0; i < 96; i++) {
+    for (let i = 0; i < 150; i++) {
         const g = new Graphics().circle(0, 0, 1).fill(0xffffff);
         g.visible = false;
         partLayer.addChild(g);
         particles.push({ g, x: 0, y: 0, vx: 0, vy: 0, life: 0, ttl: 1, size: 5, baseAlpha: 1, active: false });
     }
+
+    /* ---------------- falling snow ---------------- */
+    const flakes = Array.from({ length: 34 }, () => {
+        const r = 2 + Math.random() * 3.5;
+        const g = new Graphics().circle(0, 0, r).fill(0xffffff);
+        g.alpha = 0.45 + Math.random() * 0.4;
+        g.position.set(Math.random() * WORLD_W, -160 + Math.random() * (WORLD_H + 320));
+        flakeLayer.addChild(g);
+        return { g, vy: 34 + r * 14, sway: Math.random() * 6 };
+    });
 
     /* ---------------- state ---------------- */
     let job: JobDef = JOBS[0];
@@ -324,6 +376,21 @@ export function createGameScene(app: Application, stage: Stage): Scene {
     let sinkDest = { x: 0, y: 0 };
     let worldOffsetY = 0;
     let flip = 1;
+    /** seconds of slow motion left (big impacts) */
+    let slowT = 0;
+    let wave = 0;
+    /** heavy snowfall between waves */
+    let gustT = 0;
+    /** time left of digging drag */
+    let digT = 0;
+    /** camera zoom 0..1, eased toward 1 while a house wakes up */
+    let zoom = 0;
+    let zoomX = 0;
+    let zoomY = 0;
+    let big: BigHouse | null = null;
+    let houseOutcome: JobResult['house'] = 'none';
+    let lastHit: HitReason | null = null;
+    const staticHouses: Container[] = [];
 
     const facing = { x: 0, y: 1 };
     const player = { x: 360, y: 400, moving: false };
@@ -422,8 +489,8 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         // houses
         for (const side of ['L', 'R'] as const) {
             for (let row = 0; row < 4; row++) {
-                const set = ROOFS[(row + (side === 'L' ? 0 : 2)) % ROOFS.length];
-                const h = makeHouse(set);
+                const h = makeHouse(houseRoof(staticHouses.length));
+                staticHouses.push(h);
                 h.position.set(HOUSE_X[side], ROW_Y[row] - HOUSE_H / 2);
                 staticLayer.addChild(h);
             }
@@ -465,7 +532,19 @@ export function createGameScene(app: Application, stage: Stage): Scene {
 
     function applyResize(): void {
         worldOffsetY = Math.max(0, (stage.designHeight() - WORLD_H) / 2);
-        world.position.set(0, worldOffsetY);
+        placeCamera(0, 0);
+    }
+
+    /** Position the world for the current zoom, plus a shake offset. */
+    function placeCamera(shakeX: number, shakeY: number): void {
+        const k = zoom * zoom * (3 - 2 * zoom);
+        const z = 1 + 0.55 * k;
+        const dh = stage.designHeight();
+        const x = clamp(k * (WORLD_W / 2 - zoomX * z), WORLD_W - WORLD_W * z, 0);
+        const wantY = (1 - k) * worldOffsetY + k * (dh / 2 - zoomY * z);
+        const y = clamp(wantY, dh - worldOffsetY - WORLD_H * z, worldOffsetY);
+        world.scale.set(z);
+        world.position.set(x + shakeX, y + shakeY);
     }
 
     function drawDrivewaySurface(rect: DwRect): void {
@@ -486,8 +565,10 @@ export function createGameScene(app: Application, stage: Stage): Scene {
     }
 
     function startJob(requested: number): void {
-        const id = clamp(Math.floor(requested) || 1, 1, JOBS.length);
-        job = getJob(id);
+        const id = requested === DAILY_ID ? DAILY_ID : clamp(Math.floor(requested) || 1, 1, JOBS.length);
+        const replay = (store.get().save.stars[String(id)] ?? 0) > 0;
+        if (id === DAILY_ID) job = dailyJob(today());
+        else job = replay ? shuffledJob(id, Math.floor(Math.random() * 0x7fffffff)) : getJob(id);
 
         // wipe everything dynamic
         clearContainer(jobLayer);
@@ -497,6 +578,16 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         clearContainer(carLayer);
         clearContainer(ballLayer);
         clearContainer(mimicLayer);
+        clearContainer(bigLayer);
+        for (const h of staticHouses) h.visible = true;
+        big = null;
+        houseOutcome = 'none';
+        lastHit = null;
+        slowT = 0;
+        digT = 0;
+        gustT = 0;
+        zoom = 0;
+        applyResize();
         clearContainer(floatLayer);
         clearContainer(bannerLayer);
         floats.length = 0;
@@ -545,72 +636,9 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         introT = 1.35;
         clearDelay = 0;
 
-        // specials lookup (items and hazards never share a cell: see buildJob)
-        const specials = new Map<string, { item?: string; hazard?: HazardKind }>();
-        for (const it of job.items) {
-            const k = `${it.dw}:${it.cell}`;
-            specials.set(k, { ...(specials.get(k) ?? {}), item: it.item });
-        }
-        for (const hz of job.hazards) {
-            const k = `${hz.dw}:${hz.cell}`;
-            specials.set(k, { ...(specials.get(k) ?? {}), hazard: hz.type });
-        }
-
-        const cw = DRIVE_W / CELL_COLS;
-        const ch = DRIVE_H / CELL_ROWS;
-        for (const key of job.dws) {
-            const rect = getDw(key);
-            const dws: DwState = { rect, remaining: CELLS_PER_DW, cells: [], badge: null, badgeT: 0, done: false };
-            dwStates.set(key, dws);
-            drawDrivewaySurface(rect);
-            for (let idx = 0; idx < CELLS_PER_DW; idx++) {
-                const cc = cellCenter(rect, idx);
-                const sp = specials.get(`${key}:${idx}`);
-                const snowG = makeSnowTile(cw, ch);
-                snowG.position.set(cc.x, cc.y);
-                if (sp?.hazard === 'mimic') snowG.visible = false; // hidden under the mimic mound
-                snowLayer.addChild(snowG);
-                const cell: CellState = {
-                    dw: dws,
-                    idx,
-                    x: cc.x,
-                    y: cc.y,
-                    cleared: false,
-                    snow: snowG,
-                    popT: 0,
-                    itemId: sp?.item ?? null,
-                    hazard: sp?.hazard ?? null,
-                    mimic: null,
-                };
-                dws.cells.push(cell);
-                cells.push(cell);
-            }
-        }
-        totalDws = dwStates.size;
-
-        // mimic mounds
-        for (const hz of job.hazards) {
-            if (hz.type !== 'mimic') continue;
-            const cell = cells.find((c) => c.dw.rect.key === hz.dw && c.idx === hz.cell);
-            if (!cell) continue;
-            const art = makeMimic();
-            art.root.position.set(cell.x, cell.y);
-            drawMimicFace(art.face, 'hidden');
-            mimicLayer.addChild(art.root);
-            const m: Mimic = {
-                root: art.root,
-                art,
-                x: cell.x,
-                y: cell.y,
-                state: 'hidden',
-                t: 0,
-                hitCd: 0,
-                wob: Math.random() * 6,
-                cell,
-            };
-            cell.mimic = m;
-            mimics.push(m);
-        }
+        for (const key of job.dws) drawDrivewaySurface(getDw(key));
+        totalDws = job.dws.length * job.waves.length;
+        layWave(0);
 
         // spawn just below the first driveway on the route
         const first = dwStates.get(job.dws[0])!.rect;
@@ -648,6 +676,112 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         track('job_started', { job: id, name: job.name });
     }
 
+    /** Bury the street: snow, surprises and mimic mounds for snowfall `w`. */
+    function layWave(w: number): void {
+        wave = w;
+        clearContainer(snowLayer);
+        clearContainer(groundFxLayer);
+        clearContainer(mimicLayer);
+        for (const d of dwStates.values()) d.badge?.destroy({ children: true });
+        dwStates = new Map();
+        cells = [];
+        mimics = [];
+        portals = [];
+
+        // specials lookup (items and hazards never share a cell: see buildJob)
+        const specials = new Map<string, { item?: string; hazard?: HazardKind }>();
+        for (const it of job.waves[w].items) {
+            const k = `${it.dw}:${it.cell}`;
+            specials.set(k, { ...(specials.get(k) ?? {}), item: it.item });
+        }
+        for (const hz of job.waves[w].hazards) {
+            const k = `${hz.dw}:${hz.cell}`;
+            specials.set(k, { ...(specials.get(k) ?? {}), hazard: hz.type });
+        }
+
+        const cw = DRIVE_W / CELL_COLS;
+        const ch = DRIVE_H / CELL_ROWS;
+        for (const key of job.dws) {
+            const rect = getDw(key);
+            const dws: DwState = { rect, remaining: CELLS_PER_DW, cells: [], badge: null, badgeT: 0, done: false };
+            dwStates.set(key, dws);
+            for (let idx = 0; idx < CELLS_PER_DW; idx++) {
+                const cc = cellCenter(rect, idx);
+                const sp = specials.get(`${key}:${idx}`);
+                const snowG = makeSnowTile(cw, ch);
+                snowG.position.set(cc.x, cc.y);
+                if (sp?.hazard === 'mimic') snowG.visible = false; // hidden under the mimic mound
+                snowLayer.addChild(snowG);
+                const cell: CellState = {
+                    dw: dws,
+                    idx,
+                    x: cc.x,
+                    y: cc.y,
+                    cleared: false,
+                    snow: snowG,
+                    popT: 0,
+                    fallT: 0,
+                    itemId: sp?.item ?? null,
+                    hazard: sp?.hazard ?? null,
+                    mimic: null,
+                };
+                dws.cells.push(cell);
+                cells.push(cell);
+            }
+        }
+        // mimic mounds
+        for (const hz of job.waves[w].hazards) {
+            if (hz.type !== 'mimic') continue;
+            const cell = cells.find((c) => c.dw.rect.key === hz.dw && c.idx === hz.cell);
+            if (!cell) continue;
+            const art = makeMimic();
+            art.root.position.set(cell.x, cell.y);
+            drawMimicFace(art.face, 'hidden');
+            mimicLayer.addChild(art.root);
+            const m: Mimic = {
+                root: art.root,
+                art,
+                x: cell.x,
+                y: cell.y,
+                state: 'hidden',
+                t: 0,
+                hitCd: 0,
+                wob: Math.random() * 6,
+                cell,
+            };
+            cell.mimic = m;
+            mimics.push(m);
+        }
+    }
+
+    /** The street is clear... and then it snows again. */
+    function nextSnowfall(): void {
+        layWave(wave + 1);
+        const last = wave === job.waves.length - 1;
+        for (const c of cells) {
+            c.fallT = 0.25 + Math.random() * 0.45;
+            c.snow.alpha = 0;
+        }
+        const healed = hearts < maxHearts;
+        if (healed) {
+            hearts += 1;
+            store.patch({ hearts });
+        }
+        // Don't bury the player on top of a live surprise's trigger.
+        invuln = Math.max(invuln, 1);
+        gustT = 1.6;
+        sfx.portal();
+        buzz('medium');
+        shake = 0.2;
+        floatText(360, 600, last && wave > 1 ? 'ONE LAST SNOWFALL!' : 'IT SNOWED AGAIN!', 0x9fe7ff, 44);
+        emitToast(
+            '🌨️',
+            'Fresh snow. Fresh surprises.',
+            `${healed ? 'Quick cocoa: +1 heart. ' : ''}${last ? 'Last layer!' : 'Clear it all again!'}`,
+            'info'
+        );
+    }
+
     function showBanner(): void {
         const c = new Container();
         const bg = new Graphics();
@@ -655,7 +789,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         bg.roundRect(-232, -54, 464, 108, 28).stroke({ width: 3, color: 0xffb23e, alpha: 0.85 });
         c.addChild(bg);
         const top = new Text({
-            text: `JOB ${job.id} OF ${JOBS.length}`,
+            text: job.dayKey ? "TODAY'S MYSTERY STREET" : `JOB ${job.id} OF ${JOBS.length}`,
             style: { fontFamily: GAME_FONT, fontSize: 17, fontWeight: '700', letterSpacing: 3, fill: 0xffb23e },
         });
         top.anchor.set(0.5);
@@ -738,6 +872,28 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         }
     }
 
+    /** Snow thrown forward off the shovel. */
+    function spray(x: number, y: number): void {
+        for (let i = 0; i < 4; i++) {
+            const p = particles.find((q) => !q.active);
+            if (!p) return;
+            burstInto(p, x, y, facing.x * 190 + (Math.random() - 0.5) * 150, facing.y * 190 + (Math.random() - 0.5) * 150 - 50);
+        }
+    }
+
+    function burstInto(p: Particle, x: number, y: number, vx: number, vy: number): void {
+        p.x = x;
+        p.y = y;
+        p.vx = vx;
+        p.vy = vy;
+        p.life = p.ttl = 0.4 + Math.random() * 0.25;
+        p.size = 4 + Math.random() * 6;
+        p.baseAlpha = 1;
+        p.g.tint = 0xffffff;
+        p.g.visible = true;
+        p.active = true;
+    }
+
     function floatText(x: number, y: number, str: string, color: number, size = 24): void {
         if (floats.length > 28) return;
         const t = new Text({
@@ -789,6 +945,12 @@ export function createGameScene(app: Application, stage: Stage): Scene {
             }
         }
         for (const c of cells) {
+            if (c.fallT > 0 && !c.cleared) {
+                c.fallT -= dt;
+                const k = clamp(1 - c.fallT / 0.25, 0, 1);
+                c.snow.alpha = k;
+                c.snow.y = c.y - (1 - k) * 60;
+            }
             if (c.popT > 0) {
                 c.popT -= dt;
                 const k = 1 - Math.max(0, c.popT) / CLEAR_POP;
@@ -796,6 +958,12 @@ export function createGameScene(app: Application, stage: Stage): Scene {
                 c.snow.alpha = Math.max(0, 1 - k);
                 if (c.popT <= 0) c.snow.visible = false;
             }
+        }
+        if (gustT > 0) gustT -= dt;
+        for (const f of flakes) {
+            f.g.y += f.vy * (gustT > 0 ? 9 : 1) * dt;
+            f.g.x += Math.sin(clock * 1.3 + f.sway) * 14 * dt;
+            if (f.g.y > WORLD_H + 160) f.g.position.set(Math.random() * WORLD_W, -160);
         }
         for (const p of portals) {
             const s = 1 + Math.sin(clock * 6 + p.x) * 0.06;
@@ -986,15 +1154,200 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         burst(m.x, m.y, 16, 0xffffff, 230, 6, 0.55);
         burst(m.x, m.y, 8, 0xffe08a, 190, 5, 0.5);
         sfx.bonk();
+        buzz('heavy');
+        slowT = 0.1;
         shake = 0.3;
         floatText(m.x, m.y - 34, `BONK! +${gain}`, 0xffe08a, 30);
         emitToast('🪏', 'BONK! Mimic busted.', `+${gain} tips`, 'bonk');
         patchRun();
     }
 
-    function hurt(reason: 'chomp' | 'ball' | 'car', fromX: number, fromY: number): boolean {
+    /* ---------------- the house wakes up ---------------- */
+
+    /** True while an awake house still has to be dealt with. */
+    function houseBusy(): boolean {
+        return big !== null && (big.state === 'rumble' || big.state === 'chase' || big.state === 'stun');
+    }
+
+    function wakeHouse(dw: DwState): void {
+        const index = (dw.rect.side === 'L' ? 0 : 4) + dw.rect.row;
+        const r = HOUSE_RECTS[index];
+        const art = makeHouseMimic(houseRoof(index));
+        const x = r.x + r.w / 2;
+        const y = r.y + r.h / 2;
+        art.root.position.set(x, y);
+        art.feet.visible = false;
+        bigLayer.addChild(art.root);
+        staticHouses[index].visible = false;
+        // the bare patch it leaves behind
+        const patch = new Graphics();
+        patch.roundRect(r.x + 4, r.y + 14, r.w - 8, r.h - 14, 14).fill(0xaebfce);
+        patch.roundRect(r.x + 12, r.y + 24, r.w - 24, r.h - 34, 10).fill(0x9aacbd);
+        jobLayer.addChild(patch);
+        big = {
+            art, index, homeX: x, homeY: y, x, y,
+            state: 'rumble', t: 1.25, stamina: job.gentle ? 7.5 : 9.5, hp: 3, hitCd: 0, hop: 0,
+        };
+        houseOutcome = 'chased';
+        zoomX = x;
+        zoomY = y;
+        // Clear the stage: nothing may cover this.
+        toastQueue.length = 0;
+        store.patch({ toast: null, newItem: null });
+        slowT = 0.35;
+        shake = 0.3;
+        sfx.roar();
+        buzz('heavy');
+        floatText(x < 360 ? 200 : 520, y + 118, 'THE HOUSE IS AWAKE!', 0xff8a5c, 34);
+        emitToast('🏠', 'That was NOT a house!', 'RUN! Or BONK it three times.', 'warn');
+        track('house_awake', { job: job.id });
+    }
+
+    /** The house is done with you: let the job wrap up if the street is clear. */
+    function settleHouse(state: 'dizzy' | 'home', t: number): void {
+        if (!big) return;
+        big.state = state;
+        big.t = t;
+        drawHouseFace(big.art.face, state === 'dizzy' ? 'dizzy' : 'sleepy');
+        checkStreet();
+    }
+
+    function bonkHouse(b: BigHouse, t: Tuning): void {
+        b.hp -= 1;
+        b.hitCd = 0.55;
+        combo += 2;
+        comboT = t.comboWindow;
+        if (combo > bestCombo) bestCombo = combo;
+        const win = b.hp <= 0;
+        const gain = 40 * multiplier(combo) + (win ? 150 : 0);
+        tips += gain;
+        const dx = b.x - player.x;
+        const dy = b.y - player.y;
+        const d = Math.hypot(dx, dy) || 1;
+        b.x = clamp(b.x + (dx / d) * 70, 76, WORLD_W - 76);
+        b.y = clamp(b.y + (dy / d) * 70, 200, WORLD_H - 80);
+        burst(b.x, b.y, 18, 0xffffff, 280, 8, 0.6);
+        burst(b.x, b.y, 8, 0xffe08a, 220, 6, 0.5);
+        sfx.bonk();
+        sfx.stomp();
+        buzz(win ? 'success' : 'heavy');
+        slowT = win ? 0.4 : 0.12;
+        shake = 0.34;
+        floatText(b.x, b.y - 80, win ? `HOUSE BONKED! +${gain}` : `BONK! ${b.hp} to go`, 0xffe08a, win ? 38 : 32);
+        patchRun();
+        if (win) {
+            houseOutcome = 'bonked';
+            spawnPickup(clamp(b.x, 60, WORLD_W - 60), b.y + 40, 'doorbell');
+            emitToast('🏆', 'You beat up a HOUSE!', `+${gain} tips. The neighbours saw nothing.`, 'bonk');
+            track('house_bonked', { job: job.id });
+            settleHouse('dizzy', 0.9);
+        } else {
+            b.state = 'stun';
+            b.t = 0.7;
+        }
+    }
+
+    function updateHouse(dt: number, active: boolean): void {
+        const b = big;
+        if (!b) return;
+        const { art } = b;
+        if (b.hitCd > 0) b.hitCd -= dt;
+        const pulse = Math.sin(clock * 44);
+        if (b.state === 'rumble') {
+            b.t -= dt;
+            art.body.rotation = pulse * 0.05;
+            art.body.scale.set(1 + 0.12 * Math.max(0, 1 - b.t), 1 + 0.12 * Math.max(0, 1 - b.t));
+            if (Math.random() < dt * 26) burst(b.x + (Math.random() - 0.5) * 120, b.y + 50, 2, 0xffffff, 170, 6, 0.5);
+            if (b.t <= 0) {
+                b.state = 'chase';
+                b.hop = 0;
+                art.feet.visible = true;
+                art.body.rotation = 0;
+                shake = 0.3;
+            }
+        } else if (b.state === 'chase') {
+            if (!active) return;
+            b.stamina -= dt;
+            const dx = player.x - b.x;
+            const dy = player.y - b.y;
+            const d = Math.hypot(dx, dy) || 1;
+            // It travels in hops: all of the ground is covered while airborne.
+            const before = b.hop;
+            b.hop += dt / 0.52;
+            const air = Math.sin(Math.PI * (b.hop % 1));
+            const sp = (job.gentle ? 112 : 150 + job.id * 4) * 1.57 * air;
+            if (d > 10 && sinkT <= 0) {
+                b.x = clamp(b.x + (dx / d) * sp * dt, 76, WORLD_W - 76);
+                b.y = clamp(b.y + (dy / d) * sp * dt, 200, WORLD_H - 80);
+            }
+            art.body.y = -air * 30;
+            art.feet.y = -air * 22;
+            art.body.rotation = Math.sin(Math.PI * b.hop) * 0.07;
+            art.body.scale.set(1.12 - air * 0.06, 1.04 + air * 0.12);
+            if (Math.floor(b.hop) !== Math.floor(before)) {
+                sfx.stomp();
+                shake = Math.max(shake, 0.12);
+                burst(b.x, b.y + 66, 6, 0xffffff, 190, 6, 0.4);
+            }
+            if (Math.abs(dx) < 72 && Math.abs(dy) < 66 && hurt('house', b.x, b.y)) {
+                sfx.chomp();
+                emitToast('🏠', 'Flattened by a house!', 'It hops. Keep moving, or face it and BONK.', 'warn');
+                b.state = 'stun';
+                b.t = 1.3;
+            } else if (b.stamina <= 0) {
+                tips += 60;
+                patchRun();
+                floatText(b.x, b.y - 84, 'OUTRUN! +60', MINT, 32);
+                emitToast('😮‍💨', 'You outran a house.', '+60 tips. It is going home to sulk.', 'combo');
+                settleHouse('home', 0);
+            }
+        } else if (b.state === 'stun' || b.state === 'dizzy') {
+            if (b.state === 'stun' && !active) return;
+            b.t -= dt;
+            art.body.y = 0;
+            art.feet.y = 0;
+            art.body.rotation = Math.sin(clock * 15) * 0.1;
+            art.body.scale.set(1.16, 0.94);
+            if (b.t <= 0) {
+                if (b.state === 'dizzy') drawHouseFace(art.face, 'sleepy');
+                b.state = b.state === 'stun' ? 'chase' : 'home';
+                b.hop = 0;
+            }
+        } else {
+            const dx = b.homeX - b.x;
+            const dy = b.homeY - b.y;
+            const d = Math.hypot(dx, dy);
+            const step = 270 * dt;
+            b.hop += dt / 0.3;
+            const air = Math.abs(Math.sin(Math.PI * b.hop));
+            art.body.y = -air * 14;
+            art.feet.y = -air * 10;
+            art.body.rotation = 0;
+            art.body.scale.set(1);
+            if (d <= step) {
+                // Back to pretending. Remove the walker, restore the scenery.
+                staticHouses[b.index].visible = true;
+                art.root.destroy({ children: true });
+                big = null;
+                sfx.stomp();
+                burst(b.homeX, b.homeY + 56, 12, 0xffffff, 200, 7, 0.5);
+                const free = collideHouses(player.x, player.y, 14, -1);
+                player.x = free.x;
+                player.y = free.y;
+                return;
+            }
+            b.x += (dx / d) * step;
+            b.y += (dy / d) * step;
+        }
+        art.root.position.set(b.x, b.y);
+    }
+
+    function hurt(reason: HitReason, fromX: number, fromY: number): boolean {
         if (invuln > 0 || sinkT > 0 || runPhase === 'done' || runPhase === 'clearing') return false;
-        hearts -= 1;
+        // On the very first job surprises scare you, but never end the run.
+        hearts = Math.max(job.gentle ? 1 : 0, hearts - 1);
+        lastHit = reason;
+        buzz('error');
         combo = 0;
         comboT = 0;
         invuln = 1.7;
@@ -1003,7 +1356,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         const d = Math.hypot(dx, dy) || 1;
         const nx = clamp(player.x + (dx / d) * 44, X_MIN, X_MAX);
         const ny = clamp(player.y + (dy / d) * 44, Y_MIN, Y_MAX);
-        const h = collideHouses(nx, ny, 14);
+        const h = collideHouses(nx, ny, 14, big?.index ?? -1);
         player.x = h.x;
         player.y = h.y;
         ptrActive = false;
@@ -1047,6 +1400,9 @@ export function createGameScene(app: Application, stage: Stage): Scene {
             const rr = r + 16;
             if (dx * dx + dy * dy <= rr * rr) bonkMimic(m, t);
         }
+        if (big && big.state === 'chase' && big.hitCd <= 0) {
+            if (Math.abs(big.x - tx) < 62 + r * 0.6 && Math.abs(big.y - ty) < 54 + r * 0.6) bonkHouse(big, t);
+        }
     }
 
     function clearCell(c: CellState, t: Tuning): void {
@@ -1054,20 +1410,22 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         c.cleared = true;
         c.popT = CLEAR_POP;
         c.dw.remaining -= 1;
+        digT = DIG_DRAG_TIME;
         combo += 1;
         comboT = t.comboWindow;
         if (combo > bestCombo) bestCombo = combo;
         const mult = multiplier(combo);
         const gain = 5 * mult;
         tips += gain;
-        burst(c.x, c.y, 5, 0xffffff, 130, 5, 0.42);
+        burst(c.x, c.y, 3, 0xffffff, 130, 5, 0.42);
+        spray(c.x, c.y);
         sfx.crunch(combo);
         if (gain > 5) {
             floatText(c.x + (Math.random() - 0.5) * 12, c.y - 12, `+${gain}`, mult >= 3 ? 0xffd76a : 0xffffff, 19);
         }
-        if (combo % 5 === 0) {
+        if (mult > multiplier(combo - 1)) {
             sfx.comboUp(combo);
-            floatText(player.x, player.y - 66, `COMBO x${multiplier(combo)}!`, 0xffb23e, 26);
+            floatText(player.x, player.y - 66, `${mult}x TIPS!`, multColor(mult), 34);
         }
         patchRun();
 
@@ -1102,17 +1460,28 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         burst(cx, cy, 14, MINT, 200, 6, 0.6);
         burst(cx, cy, 8, 0xffffff, 160, 5, 0.55);
         sfx.drivewayDone();
+        buzz('light');
         floatText(cx, cy - 44, `CLEARED! +${bonus}`, MINT, 26);
-        emitToast('🏡', 'Driveway cleared!', `+${bonus} tip bonus`, 'combo');
+        if (clearedCount === job.houseAt) wakeHouse(dw);
+        else emitToast('🏡', 'Driveway cleared!', `+${bonus} tip bonus`, 'combo');
 
-        if (clearedCount >= totalDws) {
-            runPhase = 'clearing';
-            clearDelay = 1.25;
-            ptrActive = false;
-            burst(360, 620, 40, 0xffffff, 330, 8, 0.95);
-            burst(360, 620, 20, 0xffb23e, 290, 7, 0.9);
-            floatText(360, 560, 'STREET CLEARED!', 0xffb23e, 46);
-        }
+        checkStreet();
+    }
+
+    /** Called whenever a driveway is finished or a house settles down. */
+    function checkStreet(): void {
+        if (houseBusy()) return;
+        if (clearedCount >= totalDws) celebrate();
+        else if (clearedCount === (wave + 1) * job.dws.length) nextSnowfall();
+    }
+
+    function celebrate(): void {
+        runPhase = 'clearing';
+        clearDelay = 1.25;
+        ptrActive = false;
+        burst(360, 620, 40, 0xffffff, 330, 8, 0.95);
+        burst(360, 620, 20, 0xffb23e, 290, 7, 0.9);
+        floatText(360, 560, 'STREET CLEARED!', 0xffb23e, 46);
     }
 
     /* ================================================================ */
@@ -1129,23 +1498,37 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         const timeBonus = success ? Math.round(Math.max(0, timeLeft) * 4) : 0;
         const total = tips + timeBonus;
         const save = store.get().save;
+        const dayKey = job.dayKey;
+        const d = save.daily;
+        const firstToday = success && dayKey !== null && d.last !== dayKey;
+        const streak = firstToday ? (d.last === previousDay(dayKey) ? d.streak + 1 : 1) : d.streak;
+        const streakBonus = firstToday ? 50 * Math.min(7, streak) : 0;
+        const prevDaily = d.bestDay === dayKey ? d.best : 0;
         const prevStars = save.stars[String(job.id)] ?? 0;
         const stars = success ? (total >= job.par[2] ? 3 : total >= job.par[1] ? 2 : 1) : 0;
-        const prevBest = save.best[String(job.id)] ?? 0;
+        const prevBest = dayKey ? prevDaily : (save.best[String(job.id)] ?? 0);
         const isNewBest = success && total > prevBest;
-        const nextJobId = job.id < JOBS.length ? job.id + 1 : null;
+        const nextJobId = !dayKey && job.id < JOBS.length ? job.id + 1 : null;
         const newUnlocked = success && nextJobId !== null && save.unlocked < nextJobId;
         const nextSave: SaveData = {
             ...save,
-            wallet: save.wallet + total,
+            wallet: save.wallet + total + streakBonus,
             unlocked: success && nextJobId !== null ? Math.max(save.unlocked, nextJobId) : save.unlocked,
-            currentJob: success && nextJobId !== null ? nextJobId : job.id,
-            stars: success ? { ...save.stars, [String(job.id)]: Math.max(prevStars, stars) } : { ...save.stars },
-            best: isNewBest ? { ...save.best, [String(job.id)]: total } : { ...save.best },
+            currentJob: dayKey ? save.currentJob : success && nextJobId !== null ? nextJobId : job.id,
+            stars: success && !dayKey ? { ...save.stars, [String(job.id)]: Math.max(prevStars, stars) } : { ...save.stars },
+            best: isNewBest && !dayKey ? { ...save.best, [String(job.id)]: total } : { ...save.best },
             found: save.found.slice(),
-            totalTips: save.totalTips + total,
+            totalTips: save.totalTips + total + streakBonus,
             runs: save.runs + 1,
             jobsDone: save.jobsDone + (success ? 1 : 0),
+            daily: dayKey
+                ? {
+                      last: success ? dayKey : d.last,
+                      streak,
+                      bestDay: isNewBest ? dayKey : d.bestDay,
+                      best: isNewBest ? total : d.best,
+                  }
+                : d,
         };
         writeSave(nextSave);
 
@@ -1174,6 +1557,9 @@ export function createGameScene(app: Application, stage: Stage): Scene {
             isNewBest,
             jobCount: JOBS.length,
             nextJobName: nextJobId ? getJob(nextJobId).name : null,
+            lastHit: reason === 'hearts' ? lastHit : null,
+            house: houseOutcome,
+            daily: dayKey ? { streak, streakBonus } : null,
         };
 
         store.patch({
@@ -1199,7 +1585,9 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         });
         if (success) {
             if (job.id === 1 && save.jobsDone === 0) funnel(4, 'first_job_complete', 4);
-            submitScore(total, elapsed, { job: job.id, stars });
+            void submitScore(total, elapsed, { job: job.id, stars }, dayKey !== null).then(() =>
+                store.patch({ boardSeq: store.get().boardSeq + 1 })
+            );
         }
     }
 
@@ -1233,9 +1621,9 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         const moving = ix !== 0 || iy !== 0;
         player.moving = moving;
         if (moving) {
-            const sp = t.walkSpeed;
-            const a = collideHouses(player.x + ix * sp * dt, player.y, 14);
-            const b = collideHouses(a.x, player.y + iy * sp * dt, 14);
+            const sp = t.walkSpeed * (digT > 0 ? DIG_DRAG : 1);
+            const a = collideHouses(player.x + ix * sp * dt, player.y, 14, big?.index ?? -1);
+            const b = collideHouses(a.x, player.y + iy * sp * dt, 14, big?.index ?? -1);
             player.x = clamp(b.x, X_MIN, X_MAX);
             player.y = clamp(b.y, Y_MIN, Y_MAX);
             facing.x = ix;
@@ -1297,6 +1685,8 @@ export function createGameScene(app: Application, stage: Stage): Scene {
                 if (m.t <= 0) {
                     m.state = 'chasing';
                     m.t = 7.5;
+                    // Fair warning: it can't bite until you've had a chance to react.
+                    m.hitCd = 0.35;
                 }
             } else if (m.state === 'chasing') {
                 if (!active) continue;
@@ -1304,7 +1694,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
                 const dx = player.x - m.x;
                 const dy = player.y - m.y;
                 const d = Math.hypot(dx, dy) || 1;
-                const sp = 150 + job.id * 4;
+                const sp = job.gentle ? 100 : 150 + job.id * 4;
                 if (d > 8) {
                     m.x = clamp(m.x + (dx / d) * sp * dt, 30, WORLD_W - 30);
                     m.y = clamp(m.y + (dy / d) * sp * dt, Y_MIN, Y_MAX);
@@ -1313,7 +1703,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
                 m.wob += dt * 14;
                 m.root.rotation = Math.sin(m.wob) * 0.14;
                 m.art.bubble.visible = false;
-                if (d < 30 + PLAYER_R && sinkT <= 0) {
+                if (d < 30 + PLAYER_R && sinkT <= 0 && m.hitCd <= 0) {
                     if (hurt('chomp', m.x, m.y)) {
                         sfx.chomp();
                         m.state = 'cooling';
@@ -1430,12 +1820,16 @@ export function createGameScene(app: Application, stage: Stage): Scene {
     /* ================================================================ */
 
     const tick = (ticker: Ticker): void => {
-        const dt = Math.min(0.05, ticker.deltaMS / 1000);
+        let dt = Math.min(0.05, ticker.deltaMS / 1000);
         const st = store.get();
         if (disposed || st.phase !== 'playing' || st.paused || st.overlay !== 'none') {
             ptrActive = false;
             keys.clear();
             return;
+        }
+        if (slowT > 0) {
+            slowT -= dt;
+            dt *= 0.25;
         }
         clock += dt;
         const t = tuning(st.save.upgrades);
@@ -1454,7 +1848,8 @@ export function createGameScene(app: Application, stage: Stage): Scene {
             introT -= dt;
             if (introT <= 0) runPhase = 'playing';
         } else if (runPhase === 'playing') {
-            timeLeft -= dt;
+            // The street is done: don't let the clock steal a win from a house fight.
+            if (clearedCount < totalDws) timeLeft -= dt;
             const sec = Math.max(0, Math.ceil(timeLeft));
             if (sec !== lastSec) {
                 lastSec = sec;
@@ -1484,6 +1879,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         // cooldowns
         if (invuln > 0) invuln -= dt;
         if (portalCd > 0) portalCd -= dt;
+        if (digT > 0) digT -= dt;
         for (const m of mimics) if (m.hitCd > 0) m.hitCd -= dt;
 
         // combo decay
@@ -1545,6 +1941,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
 
         // ----- hazards -----
         updateMimics(dt, active, t);
+        updateHouse(dt, active);
         if (active) {
             if (runPhase === 'playing' && job.snowballs) {
                 ballT -= dt;
@@ -1582,13 +1979,15 @@ export function createGameScene(app: Application, stage: Stage): Scene {
 
         updateFx(dt);
 
-        // ----- camera shake -----
+        // ----- camera -----
+        const wantZoom = big?.state === 'rumble' && big.t > 0.35 ? 1 : 0;
+        zoom = clamp(zoom + (wantZoom ? dt / 0.4 : -dt / 0.35), 0, 1);
         if (shake > 0) {
             shake -= dt;
             const amp = 7 * Math.max(0, shake / 0.3);
-            world.position.set((Math.random() * 2 - 1) * amp, worldOffsetY + (Math.random() * 2 - 1) * amp);
-        } else if (world.y !== worldOffsetY || world.x !== 0) {
-            world.position.set(0, worldOffsetY);
+            placeCamera((Math.random() * 2 - 1) * amp, (Math.random() * 2 - 1) * amp);
+        } else {
+            placeCamera(0, 0);
         }
     };
 
@@ -1602,7 +2001,10 @@ export function createGameScene(app: Application, stage: Stage): Scene {
     function toWorld(e: PointerEvent): { x: number; y: number } {
         const r = canvas.getBoundingClientRect();
         const s = r.width / WORLD_W || 1;
-        return { x: (e.clientX - r.left) / s, y: (e.clientY - r.top) / s - worldOffsetY };
+        return {
+            x: ((e.clientX - r.left) / s - world.x) / world.scale.x,
+            y: ((e.clientY - r.top) / s - world.y) / world.scale.y,
+        };
     }
 
     const onDown = (e: PointerEvent): void => {
@@ -1621,8 +2023,11 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         }
     };
     const onMove = (e: PointerEvent): void => {
-        if (!ptrActive || e.pointerId !== ptrId) return;
+        // Re-arm on every move: the target is dropped when the player reaches it
+        // (or gets hit), and a held finger must keep steering after that.
+        if (e.pointerId !== ptrId || sinkT > 0) return;
         const p = toWorld(e);
+        ptrActive = true;
         ptrX = p.x;
         ptrY = p.y;
     };
@@ -1672,7 +2077,34 @@ export function createGameScene(app: Application, stage: Stage): Scene {
     applyResize();
     app.ticker.add(tick);
     setSceneHandle({ startJob });
-    startJob(store.get().jobId || 1);
+    startJob(store.get().jobId);
+
+    // Dev server only (stripped from builds): lets scripts/bot.mjs play jobs
+    // faster than real time by stepping the simulation itself.
+    if (import.meta.env.DEV) {
+        (window as unknown as Record<string, unknown>).__sor = {
+            store,
+            startJob,
+            step: (ms: number) => tick({ deltaMS: ms } as Ticker),
+            steer: (x: number, y: number) => {
+                ptrActive = true;
+                ptrX = x;
+                ptrY = y;
+            },
+            snap: () => ({
+                phase: runPhase,
+                timeLeft,
+                hearts,
+                tips,
+                player: { x: player.x, y: player.y },
+                cells: cells.filter((c) => !c.cleared).map((c) => ({ x: c.x, y: c.y })),
+                mimics: mimics.map((m) => ({ x: m.x, y: m.y, state: m.state })),
+                house: big && { x: big.x, y: big.y, state: big.state, hp: big.hp },
+                houseAt: job.houseAt,
+                layout: JSON.stringify(job.waves),
+            }),
+        };
+    }
 
     return {
         destroy(): void {

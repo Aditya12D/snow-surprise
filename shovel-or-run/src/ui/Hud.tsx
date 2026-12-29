@@ -7,7 +7,7 @@
  * below the RUN host header and above the home indicator.
  */
 import { useEffect, useState } from 'react';
-import { ITEMS } from '../game/content.ts';
+import { DAILY_ID, ITEMS } from '../game/content.ts';
 import { sfx } from '../game/audio.ts';
 import { dismissNewItem, setOverlay, store, useStore } from '../state/store.ts';
 import GameOverlays from './Overlays.tsx';
@@ -71,7 +71,7 @@ export default function Hud() {
             <div className="flex items-start justify-between gap-2 px-3 pt-safe-top">
                 <div className="min-w-0 rounded-2xl border border-white/10 bg-ink/85 px-3 py-2 shadow-lg backdrop-blur-sm">
                     <div className="truncate font-game text-[10px] font-bold tracking-[0.18em] text-sun">
-                        JOB {jobId} · {jobName.toUpperCase()}
+                        {jobId === DAILY_ID ? '🎁 DAILY' : `JOB ${jobId}`} · {jobName.toUpperCase()}
                     </div>
                     <div className="mt-0.5 text-[15px] font-extrabold leading-tight">
                         Clear driveways <span className="text-mint">{cleared} / {total}</span>
@@ -123,7 +123,7 @@ export default function Hud() {
 
             {/* ---------------- toast (discrete events) ---------------- */}
             {toast && (
-                <div key={toast.id} className="absolute left-1/2 top-[20%] w-[86%] max-w-[340px] -translate-x-1/2">
+                <div key={toast.id} className="absolute left-1/2 top-[11.5%] w-[86%] max-w-[340px] -translate-x-1/2">
                     <div
                         className={`anim-toast flex items-center gap-2.5 rounded-2xl border-2 px-3 py-2 shadow-xl ${
                             toast.kind === 'warn'
@@ -144,10 +144,8 @@ export default function Hud() {
 
             {/* ---------------- new journal entry card ---------------- */}
             {newItem && (
-                <div
-                    className="pointer-events-auto absolute bottom-[15%] left-1/2 w-[86%] max-w-[330px] -translate-x-1/2"
-                    onClick={() => dismissNewItem()}
-                >
+                // pointer-events stay off: a drag that starts here must still steer
+                <div className="absolute bottom-[15%] left-1/2 w-[86%] max-w-[330px] -translate-x-1/2">
                     <div className="anim-pop flex items-center gap-3 rounded-3xl border-4 border-sun bg-white px-3.5 py-3 text-ink shadow-2xl">
                         <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-4xl">
                             {newItem.emoji}

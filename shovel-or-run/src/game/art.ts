@@ -93,6 +93,69 @@ export function makeHouse(set: { roof: number; dark: number; door: number }): Co
     return c;
 }
 
+export type HouseFace = 'awake' | 'dizzy' | 'sleepy';
+
+export interface HouseMimicArt {
+    root: Container;
+    /** hops and squashes; its origin is the house's centre */
+    body: Container;
+    feet: Graphics;
+    face: Graphics;
+}
+
+/** The house that wakes up. Same house, but with boots and opinions. */
+export function makeHouseMimic(set: { roof: number; dark: number; door: number }): HouseMimicArt {
+    const root = new Container();
+    const shadow = new Graphics().ellipse(0, 66, 78, 20).fill({ color: INK, alpha: 0.22 });
+    const feet = new Graphics();
+    for (const fx of [-36, 36]) {
+        feet.roundRect(fx - 9, 48, 18, 24, 6).fill(set.dark);
+        feet.roundRect(fx - 20, 64, 40, 17, 8).fill(INK);
+        feet.roundRect(fx - 20, 62, 40, 7, 3.5).fill(SNOW);
+    }
+    const body = new Container();
+    const house = makeHouse(set);
+    house.position.set(-72, -63);
+    const face = new Graphics();
+    body.addChild(house, face);
+    root.addChild(shadow, feet, body);
+    drawHouseFace(face, 'awake');
+    return { root, body, feet, face };
+}
+
+export function drawHouseFace(g: Graphics, mode: HouseFace): void {
+    g.clear();
+    for (const ex of [-32, 32]) {
+        if (mode === 'awake') {
+            g.circle(ex, -16, 22).fill(0xfff6c9).stroke({ width: 5, color: INK });
+            g.circle(ex * 0.88, -12, 9).fill(INK);
+            g.circle(ex * 0.88 + 3, -16, 3).fill(SNOW);
+            const inner = Math.sign(ex) * 10;
+            g.moveTo(ex + Math.sign(ex) * 22, -46).lineTo(inner, -30).stroke({ width: 9, color: INK, cap: 'round' });
+        } else if (mode === 'dizzy') {
+            g.circle(ex, -16, 22).fill(SNOW).stroke({ width: 5, color: INK });
+            g.moveTo(ex - 9, -25).lineTo(ex + 9, -7).stroke({ width: 5, color: INK, cap: 'round' });
+            g.moveTo(ex + 9, -25).lineTo(ex - 9, -7).stroke({ width: 5, color: INK, cap: 'round' });
+        } else {
+            g.moveTo(ex - 15, -14).quadraticCurveTo(ex, 2, ex + 15, -14).stroke({ width: 6, color: INK, cap: 'round' });
+        }
+    }
+    if (mode === 'awake') {
+        g.roundRect(-50, 20, 100, 40, 14).fill(0x5a1f2e).stroke({ width: 5, color: INK });
+        g.ellipse(0, 54, 24, 7).fill(CORAL);
+        for (let i = 0; i < 5; i++) {
+            const tx = -42 + i * 17;
+            g.poly([tx, 22, tx + 16, 22, tx + 8, 39]).fill(SNOW);
+        }
+        for (let i = 0; i < 3; i++) {
+            const tx = -27 + i * 19;
+            g.poly([tx, 58, tx + 15, 58, tx + 7.5, 45]).fill(SNOW);
+        }
+    } else {
+        g.ellipse(0, 36, 13, mode === 'dizzy' ? 15 : 9).fill(0x5a1f2e).stroke({ width: 5, color: INK });
+    }
+}
+
 /* ------------------------------------------------------------------ */
 /* Trees + decoration                                                  */
 /* ------------------------------------------------------------------ */
