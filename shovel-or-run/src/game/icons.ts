@@ -44,6 +44,9 @@ export const ICONS = {
     share: `<path d="M24 29L24 7M15 15L24 6L33 15" fill="none" stroke-width="5"/><path d="M11 23L7 23L7 42L41 42L41 23L37 23" fill="none" stroke-width="5"/>`,
     retry: `<path d="M38 15C34 8 27 6 21 7C12 9 6 16 7 26C8 35 15 41 24 41C32 41 38 37 40 30" fill="none" stroke-width="5"/><path d="M40 5L40 17L28 17" fill="none" stroke-width="5"/>`,
     close: `<path d="M12 12L36 36M36 12L12 36" fill="none" stroke-width="6"/>`,
+    up: `<path d="M24 5L42 24L32 24L32 42L16 42L16 24L6 24Z" fill="#7df2c0"/>`,
+    next: `<path d="M17 9L32 24L17 39" fill="none" stroke-width="7"/>`,
+    town: `<path d="M4 42L4 24L14 14L24 24L24 42Z" fill="#f1e1c6"/><path d="M1 25L14 11L26 25" fill="none" stroke="#6c9bd6" stroke-width="5"/><path d="M22 42L22 17L33 5L44 17L44 42Z" fill="#fff4df"/><path d="M19 18L33 3L47 18" fill="none" stroke="#e86f60" stroke-width="5"/><path d="M29 42L29 29L37 29L37 42Z" fill="#ffc93e"/>`,
     home: `<path d="M5 24L24 7L43 24M11 21L11 41L37 41L37 21" fill="none" stroke-width="5"/>`,
 } as const;
 

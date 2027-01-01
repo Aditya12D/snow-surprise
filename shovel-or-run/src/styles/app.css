@@ -115,14 +115,6 @@ body {
     70% { transform: scale(1.3) rotate(8deg); }
     100% { opacity: 1; transform: scale(1) rotate(0deg); }
 }
-@keyframes stomp {
-    0%, 100% { transform: translateY(0) rotate(-2deg); }
-    50% { transform: translateY(-12px) rotate(2deg); }
-}
-@keyframes run {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-5px); }
-}
 @keyframes drag {
     0% { transform: translate(-130%, 0) scale(1.25); opacity: 0; }
     20% { transform: translate(-130%, 0) scale(1); opacity: 1; }
@@ -134,9 +126,60 @@ body {
 .anim-fade { animation: fade-in 0.2s ease-out both; }
 .anim-star { animation: star-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
 
-.anim-stomp { animation: stomp 0.7s ease-in-out infinite; transform-origin: 108px 190px; }
-.anim-run { animation: run 0.35s ease-in-out infinite; }
 .anim-drag { animation: drag 1.7s ease-in-out infinite; }
+
+/* ---- the town ---- */
+@keyframes built {
+    0% { transform: scale(1.18, 0.2); }
+    45% { transform: scale(0.9, 1.16); }
+    70% { transform: scale(1.06, 0.94); }
+    100% { transform: scale(1); }
+}
+@keyframes puff {
+    0% { transform: translate(0, 0) scale(0.3); opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) scale(1.3); opacity: 0; }
+}
+@keyframes smoke {
+    0% { transform: translate(0, 0) scale(0.5); opacity: 0; }
+    25% { opacity: 0.8; }
+    100% { transform: translate(12px, -46px) scale(1.5); opacity: 0; }
+}
+@keyframes stroll {
+    from { transform: translateX(-60px); }
+    to { transform: translateX(700px); }
+}
+@keyframes peek {
+    0%, 88%, 100% { opacity: 0; }
+    90%, 98% { opacity: 1; }
+}
+@keyframes startle {
+    0%, 30% { opacity: 0; }
+    35%, 88% { opacity: 1; }
+    100% { opacity: 0; }
+}
+@keyframes flake {
+    from { transform: translateY(-40px); }
+    to { transform: translateY(620px); }
+}
+@keyframes tap-here {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.35); }
+}
+.town-house { transform-box: fill-box; transform-origin: 50% 100%; }
+.anim-built { animation: built 0.55s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.anim-puff { animation: puff 0.7s ease-out both; transform-box: fill-box; transform-origin: center; }
+.anim-smoke { animation: smoke 3.6s linear infinite; transform-box: fill-box; transform-origin: center; }
+.anim-stroll { animation: stroll 26s linear infinite; }
+.anim-hop { animation: hop 0.5s ease-in-out infinite; }
+@keyframes hop { 50% { transform: translateY(-4px); } }
+.anim-peek { animation: peek 13s linear infinite; }
+.anim-startle { animation: startle 1.7s linear both; }
+.anim-flake { animation: flake 9s linear infinite; }
+.anim-tap { animation: tap-here 0.9s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) {
+    .anim-stroll, .anim-hop, .anim-peek, .anim-flake, .anim-smoke { animation: none; }
+    .anim-peek, .anim-smoke { opacity: 0; }
+}
 
 /* Outlined HUD numbers: no boxes behind them. (text-shadow, because older
    WebViews paint -webkit-text-stroke over the fill.) */

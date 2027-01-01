@@ -30,6 +30,15 @@ This file is the single source of truth for picking the project up cold. Read §
 - HUD is icons and numbers in the top strip, without boxes. Panels: one heading, one main button, icon buttons (with aria-labels, which the tests use).
 - `bot.mjs` checks for a single callout and that the HUD clears the houses on four phone sizes.
 
+**The town (v0.2, Jan 2, 2027; user approved "upgradeable houses, areas and waking house")**
+- Rules and prices: `src/game/town.ts`. Three areas (jobs 1-4, 5-7, 8-10), 8 houses each, levels 0-3, 5 colours. House `i` is the same plot in town and on the street.
+- House art: `src/game/houses.ts` (SVG strings, used by both React and Pixi; no transforms or polygons, Pixi's reader can't take them). Town screen: `src/ui/Town.tsx` + `MainMenu.tsx`. Street colours: `THEMES` in `scene.ts`.
+- An area opens when its neighbour's last job is done AND stars + house levels there reach `need`. `syncUnlocks()` only ever opens; old saves keep what they had.
+- The finest house on the street is always the one that wakes (3-5 bonks, bigger, pays more). The daily ignores house levels so the board stays fair.
+- **Score and coins are separate:** `result.total` is score (stars, bests, leaderboard); `result.coins` goes in the wallet (adds house thanks, house bounty, streak). A lost job pays half.
+- Next, agreed order: goblin + golden mimic, buried gifts with 3 power-ups (Super Shovel, Double Coins, Shield); then a landmark per area and polish. Feature stop Jan 9. Not wanted: building resources, more currencies, blinding storms, monsters that don't come out of the snow.
+- Tests: `node scripts/town.mjs rules|fights|fit`, `node scripts/town.mjs look <dir>`. Shared test player: `scripts/player.mjs`. Restart the dev server after editing files if a script imports modules itself.
+
 **Tests**
 - `npm.cmd run dev -- --port 5199 --strictPort`, then `node scripts/bot.mjs sim` (all jobs, dailies, failures, streaks), `node scripts/bot.mjs career 7` (balance report), `node scripts/bot.mjs shots`, `node scripts/drag.mjs` (real pointer input).
 - `npm.cmd run preview -- --port 4173 --strictPort`, then `node scripts/smoke.mjs` and `node scripts/smoke-play.mjs` (rewritten; plays Job 1 on the production build).

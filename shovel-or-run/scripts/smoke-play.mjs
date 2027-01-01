@@ -18,7 +18,7 @@ const has = (sel) => p.ev(`!!document.querySelector(${JSON.stringify(sel)})`);
 const move = (type, x, y) => p.send('Input.dispatchMouseEvent', { type, x: x / 2, y: y / 2, button: 'left', buttons: 1, clickCount: 1 });
 const click = (label) => p.ev(`(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent === ${JSON.stringify(label)} || x.getAttribute('aria-label') === ${JSON.stringify(label)}); b?.click(); return !!b; })()`);
 const cleared = async () => parseInt(await hud(), 10);
-const over = () => p.ev(`[...document.querySelectorAll('button')].some((b) => /^(Next|Try again)$/.test(b.textContent))`);
+const over = () => p.ev(`[...document.querySelectorAll('button')].some((b) => /^(Next|Town|Try again)$/.test(b.textContent))`);
 
 try {
   await p.until(`!!document.querySelector('[data-hud-count]')`);
@@ -42,16 +42,22 @@ try {
   await sleep(900);
   const t = await text();
   await p.shot(path.join(OUT, 'p2-result.png'));
-  check('Job 1 complete card', /Maple Street/.test(t) && /Next/.test(t), t.slice(0, 500));
+  check('Job 1 complete card', /Maple Street/.test(t) && /Town/.test(t), t.slice(0, 500));
   check('house was beaten or escaped, finds are shown', await has('[aria-label="Rubber Duck"]'), t);
   check('share button', await has('[aria-label="Share"]'));
   check('result card stays short', t.split(/\s+/).length <= 22, t);
-  check('daily street is offered', t.includes('Daily street'), t.slice(0, 900));
+  // First pay: to town, first house, then the daily is there too.
+  await click('Town'); await sleep(700);
+  check('town shows the first area', (await text()).includes('Snowy Village'), await text());
+  const house = () => p.ev(`(() => { const g = document.querySelector('[aria-label^="House 1"]'); g.dispatchEvent(new MouseEvent('click', { bubbles: true })); return g.getAttribute('aria-label'); })()`);
+  await house(); await sleep(300); check('first pay buys a house', await click('Build')); await sleep(900);
+  check('the house was built', (await p.ev(`document.querySelector('[aria-label^="House 1"]').getAttribute('aria-label')`)) === 'House 1, level 1');
+  await p.shot(path.join(OUT, 'p2b-town.png'));
   check('daily opens', await click('Daily street')); await sleep(1200);
   check('daily HUD', (await hud()) === '0/12', (await text()).slice(0, 200));
   await p.shot(path.join(OUT, 'p3-daily.png'));
   await p.ev(`document.querySelector('button[aria-label="Pause"]').click()`); await sleep(300);
-  await click('Menu'); await sleep(500); await click('Play'); await sleep(1200);
+  await click('Town'); await sleep(500); await click('Play'); await sleep(1200);
   check('next job unlocked', (await hud()) === '0/5', (await text()).slice(0, 200));
   check('no console errors', p.errors.length === 0, p.errors.join(' // '));
 } catch (e) { bad++; console.log('ERROR', e.message); } finally { await p.close(); }

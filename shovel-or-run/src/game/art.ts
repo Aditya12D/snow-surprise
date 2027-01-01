@@ -5,6 +5,9 @@
  */
 import { Container, Graphics } from 'pixi.js';
 
+import { PAINT, houseSvg } from './houses.ts';
+import type { HouseSave } from './town.ts';
+
 export const GAME_FONT = '"Fredoka Variable", "Fredoka", "Nunito Variable", ui-rounded, system-ui, sans-serif';
 
 export const INK = 0x17223b;
@@ -19,14 +22,6 @@ export const CORAL = 0xff6b6b;
 /* Palette sets                                                        */
 /* ------------------------------------------------------------------ */
 
-export const ROOFS: { roof: number; dark: number; door: number }[] = [
-    { roof: 0xe86f60, dark: 0xc24e45, door: 0x9b3b35 },
-    { roof: 0x6c9bd6, dark: 0x4573b4, door: 0x2f4f80 },
-    { roof: 0xf0b24a, dark: 0xce8a28, door: 0x9a6518 },
-    { roof: 0x63b49a, dark: 0x3d8a73, door: 0x2f6b59 },
-    { roof: 0xa987d8, dark: 0x7f5fb8, door: 0x5e4390 },
-];
-
 export const CAR_COLORS: { body: number; dark: number }[] = [
     { body: 0xe86f60, dark: 0xb84a42 },
     { body: 0x53a9e0, dark: 0x3579ad },
@@ -40,53 +35,15 @@ export const CAR_COLORS: { body: number; dark: number }[] = [
 /* Houses                                                              */
 /* ------------------------------------------------------------------ */
 
-/** A cosy top-down-ish house. Bounding box ≈ 144 × 126 (roof smoke goes higher). */
-export function makeHouse(set: { roof: number; dark: number; door: number }): Container {
+/** A house on its plot: origin is the plot's top-left corner (144 wide, ground at y = 122). */
+export function makeHouse(area: number, index: number, house: HouseSave): Container {
     const c = new Container();
-    const g = new Graphics();
-
-    // ground shadow
-    g.roundRect(6, 20, 132, 106, 14).fill({ color: 0x1e325a, alpha: 0.14 });
-    // walls
-    g.roundRect(4, 12, 136, 110, 12).fill(0xf1e1c6);
-    g.roundRect(4, 94, 136, 28, 12).fill({ color: 0xd6c1a1, alpha: 0.5 });
-
-    // roof
-    g.roundRect(12, 2, 120, 88, 10).fill(set.dark);
-    g.roundRect(12, 2, 120, 78, 10).fill(set.roof);
-    for (let i = 0; i < 3; i++) {
-        g.roundRect(24, 38 + i * 13, 96, 3, 1.5).fill({ color: 0x000000, alpha: 0.08 });
+    const g = new Graphics().svg(houseSvg(area, house.level, house.paint));
+    // Neighbours are mirrored, so a street of equals still looks varied.
+    if (index % 2 === 1) {
+        g.scale.x = -1;
+        g.x = 144;
     }
-
-    // chimney + static smoke puffs
-    g.circle(113, -52, 9).fill({ color: SNOW, alpha: 0.55 });
-    g.circle(106, -38, 7).fill({ color: SNOW, alpha: 0.8 });
-    g.roundRect(94, -22, 20, 28, 4).fill(0x8a4b3a);
-    g.roundRect(92, -28, 24, 10, 4).fill(SNOW);
-    g.roundRect(92, -21, 24, 3, 1.5).fill(SNOW_SHADE);
-
-    // snow cap on the roof ridge
-    g.roundRect(8, 0, 128, 20, 10).fill(SNOW_SHADE);
-    g.roundRect(8, -9, 128, 21, 10).fill(SNOW);
-    g.roundRect(26, -5, 40, 5, 2.5).fill({ color: SNOW_SHADE, alpha: 0.75 });
-
-    // windows
-    for (const wx of [18, 98]) {
-        g.roundRect(wx, 92, 28, 25, 5).fill(0x2a3a5c);
-        g.roundRect(wx + 2, 94, 24, 21, 4).fill(0xffe6a0);
-        g.roundRect(wx + 12.5, 94, 3, 21, 1).fill({ color: 0x2a3a5c, alpha: 0.85 });
-        g.roundRect(wx + 2, 102.5, 24, 3, 1).fill({ color: 0x2a3a5c, alpha: 0.85 });
-    }
-
-    // door
-    g.roundRect(55, 91, 34, 32, 6).fill(set.dark);
-    g.roundRect(59, 95, 26, 25, 4).fill(set.door);
-    g.circle(80, 108, 2.8).fill(0xffe6a0);
-
-    // little snow drifts against the walls
-    g.ellipse(22, 121, 26, 7).fill({ color: SNOW, alpha: 0.8 });
-    g.ellipse(122, 122, 25, 7).fill({ color: SNOW, alpha: 0.75 });
-
     c.addChild(g);
     return c;
 }
@@ -102,17 +59,17 @@ export interface HouseMimicArt {
 }
 
 /** The house that wakes up. Same house, but with boots and opinions. */
-export function makeHouseMimic(set: { roof: number; dark: number; door: number }): HouseMimicArt {
+export function makeHouseMimic(area: number, index: number, look: HouseSave): HouseMimicArt {
     const root = new Container();
     const shadow = new Graphics().ellipse(0, 66, 78, 20).fill({ color: INK, alpha: 0.22 });
     const feet = new Graphics();
     for (const fx of [-36, 36]) {
-        feet.roundRect(fx - 9, 48, 18, 24, 6).fill(set.dark);
+        feet.roundRect(fx - 9, 48, 18, 24, 6).fill(PAINT[look.paint].dark);
         feet.roundRect(fx - 20, 64, 40, 17, 8).fill(INK);
         feet.roundRect(fx - 20, 62, 40, 7, 3.5).fill(SNOW);
     }
     const body = new Container();
-    const house = makeHouse(set);
+    const house = makeHouse(area, index, look);
     house.position.set(-72, -63);
     const face = new Graphics();
     body.addChild(house, face);
@@ -182,6 +139,57 @@ export function makeDrift(rx: number, ry: number): Graphics {
     g.ellipse(0, 4, rx, ry).fill({ color: 0x9fc0e0, alpha: 0.35 });
     g.ellipse(0, 0, rx, ry).fill({ color: SNOW, alpha: 0.85 });
     g.ellipse(-rx * 0.2, -ry * 0.25, rx * 0.55, ry * 0.4).fill({ color: SNOW, alpha: 0.9 });
+    return g;
+}
+
+/** Street lamp; `night` gives it a bigger glow. Ground anchor at y = 0. */
+export function makeLamp(night: boolean): Graphics {
+    const g = new Graphics();
+    g.ellipse(0, 2, 16, 5).fill({ color: 0x1e325a, alpha: 0.16 });
+    g.circle(0, -62, night ? 46 : 26).fill({ color: 0xffe08a, alpha: night ? 0.16 : 0.2 });
+    g.circle(0, -62, night ? 28 : 17).fill({ color: 0xffe08a, alpha: 0.28 });
+    g.roundRect(-3, -50, 6, 52, 2).fill(0x2a3a5c);
+    g.roundRect(-7, -5, 14, 7, 3).fill(0x2a3a5c);
+    g.roundRect(-10, -74, 20, 25, 5).fill(0x2a3a5c);
+    g.roundRect(-6, -70, 12, 17, 3).fill(0xffe6a0);
+    g.roundRect(-13, -80, 26, 9, 4).fill(SNOW);
+    return g;
+}
+
+/** Coloured bulbs for a pine (same origin and scale as makePine). */
+export function makeBulbs(scale: number): Graphics {
+    const g = new Graphics();
+    const cols = [0xff6b6b, 0xffe08a, 0x7df2c0, 0x9fe7ff];
+    const at: [number, number][] = [[-5, -12], [7, -8], [-12, 2], [2, 4], [13, 9], [-17, 24], [-4, 22], [9, 20], [21, 26]];
+    at.forEach(([x, y], i) => g.circle(x, y, 3.6).fill(cols[i % 4]));
+    g.star(0, -36, 5, 9, 4).fill(0xffd76a);
+    g.scale.set(scale);
+    return g;
+}
+
+/** A cluster of ice crystals. Ground anchor at y = 0. */
+export function makeCrystals(): Graphics {
+    const g = new Graphics();
+    g.ellipse(0, 2, 30, 8).fill({ color: 0x1e325a, alpha: 0.16 });
+    for (const [x, w, h, col] of [[-15, 9, 34, 0x9fe7ff], [14, 10, 42, 0xc9b6ff], [-1, 12, 60, 0xbdf0ff]] as const) {
+        g.poly([x - w, 0, x - w * 0.8, -h * 0.7, x, -h, x + w * 0.8, -h * 0.62, x + w, 0]).fill(col);
+        g.poly([x, 0, x, -h, x + w * 0.8, -h * 0.62, x + w, 0]).fill({ color: 0x4f7fd6, alpha: 0.35 });
+    }
+    g.ellipse(-14, 1, 16, 5).fill(SNOW);
+    g.ellipse(13, 2, 17, 5).fill(SNOW);
+    return g;
+}
+
+/** Snow-topped log pile. Ground anchor at y = 0. */
+export function makeLogs(): Graphics {
+    const g = new Graphics();
+    g.ellipse(0, 2, 32, 7).fill({ color: 0x1e325a, alpha: 0.16 });
+    for (const [x, y] of [[-18, -9], [0, -9], [18, -9], [-9, -24], [9, -24]]) {
+        g.circle(x, y, 10).fill(0x7a4b2e);
+        g.circle(x, y, 7).fill(0xc99462);
+        g.circle(x, y, 3).fill({ color: 0x7a4b2e, alpha: 0.5 });
+    }
+    g.roundRect(-20, -37, 40, 9, 5).fill(SNOW);
     return g;
 }
 

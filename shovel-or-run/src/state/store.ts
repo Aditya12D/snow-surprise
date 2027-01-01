@@ -10,6 +10,7 @@
 import { useSyncExternalStore } from 'react';
 import { DAILY_ID, UPGRADES, type UpgradeId } from '../game/content.ts';
 import { writeSave, type SaveData } from '../game/save.ts';
+import { PAINTS, areaOpen, houseCost, syncUnlocks, type HouseSave } from '../game/town.ts';
 import { sceneHandle } from '../game/bridge.ts';
 import { sfx } from '../game/audio.ts';
 import { track } from '../game/telemetry.ts';
@@ -26,7 +27,10 @@ export interface JobResult {
     tips: number;
     /** speed bonus for leftover time (0 on failure) */
     clearBonus: number;
+    /** score: decides stars, bests and the leaderboard */
     total: number;
+    /** what went into the wallet (house extras and streaks don't count as score) */
+    coins: number;
     timeLeft: number;
     elapsed: number;
     stars: number;
@@ -74,6 +78,7 @@ export interface AppState {
     combo: number;
     hearts: number;
     maxHearts: number;
+    /** coins earned so far this run */
     tips: number;
     foundThisRun: number;
     result: JobResult | null;
@@ -208,4 +213,25 @@ export function buyUpgrade(id: UpgradeId): boolean {
     sfx.upgrade();
     track('upgrade_bought', { upgrade: id, level: lv + 1, cost });
     return true;
+}
+
+function setHouse(save: SaveData, area: number, index: number, change: Partial<HouseSave>): SaveData {
+    const houses = save.houses.map((row, a) => (a === area ? row.map((h, i) => (i === index ? { ...h, ...change } : h)) : row));
+    return { ...save, houses };
+}
+
+/** Buy the next level of a house. May open the next area. */
+export function buyHouse(area: number, index: number): boolean {
+    const save = state.save;
+    const cost = houseCost(save, area, index);
+    if (cost === null || cost > save.wallet || !areaOpen(save, area)) return false;
+    const level = save.houses[area][index].level + 1;
+    commitSave(syncUnlocks({ ...setHouse(save, area, index, { level }), wallet: save.wallet - cost }));
+    track('house_built', { area, house: index, level, cost });
+    return true;
+}
+
+export function paintHouse(area: number, index: number, paint: number): void {
+    if (paint < 0 || paint >= PAINTS) return;
+    commitSave(setHouse(state.save, area, index, { paint }));
 }

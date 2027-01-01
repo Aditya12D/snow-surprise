@@ -6,6 +6,7 @@
  */
 import { useState, type ReactNode } from 'react';
 import { ITEMS, UPGRADES, itemById } from '../game/content.ts';
+import { canBuild } from '../game/town.ts';
 import { sfx } from '../game/audio.ts';
 import { shareRun } from '../game/host.ts';
 import { DailyBoardCard, DailyButton } from './Daily.tsx';
@@ -43,12 +44,12 @@ export function MainButton({ children, onClick }: { children: ReactNode; onClick
     );
 }
 
-export function IconButton({ icon, label, onClick }: { icon: string; label: string; onClick: () => void }) {
+export function IconButton({ icon, label, onClick, hot = false }: { icon: string; label: string; onClick: () => void; hot?: boolean }) {
     return (
         <button
             type="button"
             aria-label={label}
-            className="btn flex flex-1 items-center justify-center bg-white py-2.5"
+            className={`btn flex flex-1 items-center justify-center py-2.5 ${hot ? 'bg-sun' : 'bg-white'}`}
             onClick={() => {
                 tap();
                 onClick();
@@ -69,7 +70,7 @@ function Panel({ children }: { children: ReactNode }) {
     );
 }
 
-function Coins({ n, big = false }: { n: number; big?: boolean }) {
+export function Coins({ n, big = false }: { n: number; big?: boolean }) {
     return (
         <span className={`inline-flex items-center gap-1.5 leading-none tabular-nums ${big ? 'text-4xl' : 'text-lg'}`}>
             <Icon name="coin" className={big ? 'h-9 w-9' : 'h-6 w-6'} />
@@ -101,8 +102,9 @@ function Finds({ r }: { r: JobResult }) {
     );
 }
 
-function ResultButtons({ r }: { r: JobResult }) {
+function ResultButtons({ r, town = true }: { r: JobResult; town?: boolean }) {
     const [busy, setBusy] = useState(false);
+    const build = useStore((s) => canBuild(s.save));
     return (
         <div className="flex gap-2">
             {r.success && <IconButton icon="retry" label="Replay" onClick={() => playJob(r.jobId)} />}
@@ -116,7 +118,7 @@ function ResultButtons({ r }: { r: JobResult }) {
                     void shareRun(r).finally(() => setBusy(false));
                 }}
             />
-            <IconButton icon="home" label="Menu" onClick={() => goMenu()} />
+            {town && <IconButton icon="town" label="Town" hot={build} onClick={() => goMenu()} />}
         </div>
     );
 }
@@ -132,7 +134,7 @@ function PauseCard() {
                 <IconButton icon="scoop" label="Upgrades" onClick={() => openOverlay('shop')} />
                 <IconButton icon="book" label="Journal" onClick={() => openOverlay('journal')} />
                 <IconButton icon={soundOn ? 'sound' : 'mute'} label="Sound" onClick={() => toggleSound()} />
-                <IconButton icon="home" label="Menu" onClick={() => goMenu()} />
+                <IconButton icon="town" label="Town" onClick={() => goMenu()} />
             </div>
         </Panel>
     );
@@ -140,6 +142,8 @@ function PauseCard() {
 
 function CompleteCard() {
     const r = useStore((s) => s.result);
+    // First pay packet: straight to town to spend it.
+    const firstBuild = useStore((s) => s.save.jobsDone <= 1 && s.save.houses.every((a) => a.every((h) => h.level === 0)));
     if (!r) return null;
     const goal = r.stars < 3 ? r.par[r.stars] : null;
     return (
@@ -154,11 +158,11 @@ function CompleteCard() {
                     ))}
                 </div>
                 <div className="mt-3">
-                    <Coins big n={r.total + (r.daily?.streakBonus ?? 0)} />
+                    <Coins big n={r.coins} />
                 </div>
                 {goal !== null && (
                     <div className="mt-1.5 flex items-center justify-center gap-1 text-base text-inksoft tabular-nums">
-                        Next <Icon name="star" className="h-5 w-5" /> {goal}
+                        <Icon name="star" className="h-5 w-5" /> {r.total}/{goal}
                     </div>
                 )}
             </div>
@@ -167,13 +171,13 @@ function CompleteCard() {
             <div className="mt-5 grid gap-3">
                 {r.daily ? (
                     <MainButton onClick={() => playJob(store.get().save.currentJob)}>Continue</MainButton>
-                ) : r.nextJobId ? (
+                ) : r.nextJobId && !firstBuild ? (
                     <MainButton onClick={() => playJob(r.nextJobId as number)}>Next</MainButton>
                 ) : (
-                    <MainButton onClick={() => goMenu()}>Done</MainButton>
+                    <MainButton onClick={() => goMenu()}>Town</MainButton>
                 )}
-                {!r.daily && <DailyButton from="complete" />}
-                <ResultButtons r={r} />
+                {!r.daily && !firstBuild && <DailyButton from="complete" />}
+                <ResultButtons r={r} town={!!r.daily || (r.nextJobId !== null && !firstBuild)} />
             </div>
         </Panel>
     );
@@ -188,7 +192,7 @@ function FailedCard() {
             <div className="text-center">
                 <Icon name={icon} className="h-20 w-20" />
                 <h2 className="mb-3 mt-1 text-3xl leading-none">{title}</h2>
-                <Coins big n={r.total} />
+                <Coins big n={r.coins} />
             </div>
             <Finds r={r} />
             <div className="mt-5 grid gap-3">

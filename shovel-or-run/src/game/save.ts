@@ -5,6 +5,7 @@
  */
 import RundotGameAPI from '@series-inc/rundot-game-sdk/api';
 import { JOBS, ITEMS } from './content.ts';
+import { MAX_LEVEL, PAINTS, defaultHouses, type HouseSave } from './town.ts';
 
 const KEY = 'shovel-or-run-save-v1';
 
@@ -31,6 +32,8 @@ export interface SaveData {
     jobsDone: number;
     /** Daily Mystery Street progress */
     daily: DailySave;
+    /** [area][plot], see town.ts. Missing in saves from before v0.2: starts unbuilt. */
+    houses: HouseSave[][];
 }
 
 export interface DailySave {
@@ -58,6 +61,7 @@ export function defaultSave(): SaveData {
         runs: 0,
         jobsDone: 0,
         daily: { last: '', streak: 0, bestDay: '', best: 0 },
+        houses: defaultHouses(),
     };
 }
 
@@ -87,6 +91,17 @@ function sanitize(raw: unknown): SaveData {
             upgrades[k] = Math.min(5, Math.floor(num((r.upgrades as Record<string, number>)[k], 0)));
         }
     }
+    const houses = defaultHouses();
+    const rawHouses: unknown = r.houses;
+    if (Array.isArray(rawHouses)) {
+        for (const [a, row] of houses.entries()) {
+            for (const [i, h] of row.entries()) {
+                const was = (rawHouses[a] as unknown[] | undefined)?.[i] as Partial<HouseSave> | null | undefined;
+                h.level = Math.min(MAX_LEVEL, Math.floor(num(was?.level, 0)));
+                h.paint = Math.floor(num(was?.paint, h.paint)) % PAINTS;
+            }
+        }
+    }
     const d: Partial<DailySave> = r.daily && typeof r.daily === 'object' ? r.daily : {};
     const day = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) ? v : '');
     return {
@@ -103,6 +118,7 @@ function sanitize(raw: unknown): SaveData {
         runs: Math.floor(num(r.runs, 0)),
         jobsDone: Math.floor(num(r.jobsDone, 0)),
         daily: { last: day(d.last), streak: Math.floor(num(d.streak, 0)), bestDay: day(d.bestDay), best: num(d.best, 0) },
+        houses,
     };
 }
 

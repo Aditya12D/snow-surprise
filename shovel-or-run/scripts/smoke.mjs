@@ -141,7 +141,7 @@ try {
   await evaluate(`(() => { const b = [...document.querySelectorAll('button')].find(x => x.getAttribute('aria-label') === 'Close'); b && b.click(); })()`);
   await sleep(500);
   // Main menu
-  await evaluate(`(() => { const b = [...document.querySelectorAll('button')].find(x => x.getAttribute('aria-label') === 'Menu'); b && b.click(); })()`);
+  await evaluate(`(() => { const b = [...document.querySelectorAll('button')].find(x => x.getAttribute('aria-label') === 'Town'); b && b.click(); })()`);
   await sleep(900);
   await shot('06-menu');
   console.log('menu text:', JSON.stringify(await evaluate(`document.body.innerText.replace(/\\n+/g, ' | ').slice(0, 500)`)));

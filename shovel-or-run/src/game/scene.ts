@@ -36,7 +36,8 @@ import {
     type DwRect,
     type JobDef,
 } from './content.ts';
-import { store, setOverlay, closeOverlay, type HitReason, type JobResult } from '../state/store.ts';
+import { AREAS, areaOfJob, houseLevels, houseOfDw, newestArea, syncUnlocks, wakingHouse } from './town.ts';
+import { store, setOverlay, closeOverlay, buyHouse, buyUpgrade, type HitReason, type JobResult } from '../state/store.ts';
 import { setSceneHandle } from './bridge.ts';
 import { sfx } from './audio.ts';
 import { iconSvg } from './icons.ts';
@@ -48,13 +49,16 @@ import {
     GAME_FONT,
     INK,
     MINT,
-    ROOFS,
     drawHouseFace,
     drawMimicFace,
+    makeBulbs,
     makeCar,
+    makeCrystals,
     makeDrift,
     makeHouse,
     makeHouseMimic,
+    makeLamp,
+    makeLogs,
     makeMimic,
     makePine,
     makePlayer,
@@ -101,10 +105,25 @@ function clamp(v: number, a: number, b: number): number {
     return v < a ? a : v > b ? b : v;
 }
 
-function houseRoof(index: number): (typeof ROOFS)[number] {
-    const row = index % 4;
-    return ROOFS[(row + (index < 4 ? 0 : 2)) % ROOFS.length];
+/** Each area's own light: village by day, Frostwood at sunset, Crystal Heights at night. */
+interface Theme {
+    above: number;
+    below: number;
+    ground: [number, number, number, number];
+    shade: number;
+    /** opacity of the soft white drifts */
+    drift: number;
+    kerb: number;
+    bank: number;
+    road: number;
+    roadLit: number;
 }
+
+const THEMES: Theme[] = [
+    { above: 0xe8f3fb, below: 0xc5dbf0, ground: [0xe9f3fb, 0xdfedf9, 0xd7e8f6, 0xcfe2f3], shade: 0x9fc0e0, drift: 0.55, kerb: 0xc2d9ec, bank: 0xf1f8fe, road: 0x4b5a7b, roadLit: 0x56678c },
+    { above: 0xffe9dc, below: 0xcdbad6, ground: [0xfdeae0, 0xf6dfe0, 0xeccfdc, 0xdcc3d9], shade: 0xc79fc0, drift: 0.5, kerb: 0xdcc0d2, bank: 0xfff6f2, road: 0x5d4f70, roadLit: 0x6d5c82 },
+    { above: 0x7d8fd0, below: 0x5468ad, ground: [0x8b9fd9, 0x7f94d2, 0x7288c9, 0x667bbd], shade: 0x45589c, drift: 0.24, kerb: 0x8fa3dc, bank: 0xd3defa, road: 0x343d6b, roadLit: 0x404a7d },
+];
 
 /** `skip` is the index of a house that has walked off its plot (-1 = none). */
 function collideHouses(px: number, py: number, r: number, skip: number): { x: number; y: number } {
@@ -208,6 +227,11 @@ interface BigHouse {
     /** seconds of chasing left before it gives up */
     stamina: number;
     hp: number;
+    maxHp: number;
+    /** art and reach scale */
+    size: number;
+    /** coins for beating it, on top of the score */
+    reward: number;
     hitCd: number;
     hop: number;
 }
@@ -379,7 +403,12 @@ export function createGameScene(app: Application, stage: Stage): Scene {
     let big: BigHouse | null = null;
     let houseOutcome: JobResult['house'] = 'none';
     let lastHit: HitReason | null = null;
-    const staticHouses: Container[] = [];
+    let staticHouses: Container[] = [];
+    let area = 0;
+    /** what the static world was last built for */
+    let builtKey = '';
+    /** coins from grateful (or beaten) fine houses: paid out, but not score */
+    let extra = 0;
 
     const facing = { x: 0, y: 1 };
     const player = { x: 360, y: 400, moving: false };
@@ -403,19 +432,28 @@ export function createGameScene(app: Application, stage: Stage): Scene {
 
 
     /* ---------------- static world ---------------- */
-    buildStaticWorld();
-
+    /** The street as the player has built it. Rebuilt only when that changed. */
     function buildStaticWorld(): void {
+        const save = store.get().save;
+        const key = `${area}:${JSON.stringify(save.houses[area])}`;
+        if (key === builtKey) return;
+        builtKey = key;
+        const th = THEMES[area];
+        const built = houseLevels(save, area);
+        bgLayer.clear();
+        clearContainer(groundLayer);
+        clearContainer(staticLayer);
+        staticHouses = [];
         // background that fills the letterbox margins on tall phones
-        bgLayer.rect(0, -900, WORLD_W, WORLD_H + 1800).fill(0xdcebf7);
-        bgLayer.rect(0, -900, WORLD_W, 900).fill(0xe8f3fb);
-        bgLayer.rect(0, WORLD_H, WORLD_W, 900).fill(0xc5dbf0);
+        bgLayer.rect(0, -900, WORLD_W, WORLD_H + 1800).fill(th.ground[1]);
+        bgLayer.rect(0, -900, WORLD_W, 900).fill(th.above);
+        bgLayer.rect(0, WORLD_H, WORLD_W, 900).fill(th.below);
 
         const gg = new Graphics();
-        gg.rect(0, 0, WORLD_W, 360).fill(0xe9f3fb);
-        gg.rect(0, 360, WORLD_W, 360).fill(0xdfedf9);
-        gg.rect(0, 720, WORLD_W, 360).fill(0xd7e8f6);
-        gg.rect(0, 1080, WORLD_W, 200).fill(0xcfe2f3);
+        gg.rect(0, 0, WORLD_W, 360).fill(th.ground[0]);
+        gg.rect(0, 360, WORLD_W, 360).fill(th.ground[1]);
+        gg.rect(0, 720, WORLD_W, 360).fill(th.ground[2]);
+        gg.rect(0, 1080, WORLD_W, 200).fill(th.ground[3]);
 
         // soft snow drifts
         const drifts: [number, number, number, number][] = [
@@ -423,8 +461,8 @@ export function createGameScene(app: Application, stage: Stage): Scene {
             [360, 118, 126, 32], [190, 660, 38, 13], [520, 930, 34, 12], [646, 392, 38, 14],
         ];
         for (const [dx, dy, rx, ry] of drifts) {
-            gg.ellipse(dx, dy + 4, rx, ry).fill({ color: 0x9fc0e0, alpha: 0.25 });
-            gg.ellipse(dx, dy, rx, ry).fill({ color: 0xffffff, alpha: 0.55 });
+            gg.ellipse(dx, dy + 4, rx, ry).fill({ color: th.shade, alpha: 0.25 });
+            gg.ellipse(dx, dy, rx, ry).fill({ color: 0xffffff, alpha: th.drift });
         }
 
         let seed = 12345;
@@ -441,9 +479,9 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         }
 
         // the road (vertical, full height)
-        gg.rect(278, 0, 164, WORLD_H).fill(0xc2d9ec);
-        gg.rect(286, 0, 148, WORLD_H).fill(0x4b5a7b);
-        gg.rect(288, 0, 70, WORLD_H).fill({ color: 0x56678c, alpha: 0.55 });
+        gg.rect(278, 0, 164, WORLD_H).fill(th.kerb);
+        gg.rect(286, 0, 148, WORLD_H).fill(th.road);
+        gg.rect(288, 0, 70, WORLD_H).fill({ color: th.roadLit, alpha: 0.55 });
         gg.rect(430, 0, 4, WORLD_H).fill({ color: 0x2f3a55, alpha: 0.35 });
         gg.rect(294, 0, 4, WORLD_H).fill({ color: 0xffffff, alpha: 0.3 });
         gg.rect(422, 0, 4, WORLD_H).fill({ color: 0xffffff, alpha: 0.26 });
@@ -460,21 +498,21 @@ export function createGameScene(app: Application, stage: Stage): Scene {
             });
         }
         // scalloped snow banks flanking the road
-        gg.rect(266, 0, 16, WORLD_H).fill(0xf1f8fe);
-        gg.rect(438, 0, 16, WORLD_H).fill(0xf1f8fe);
+        gg.rect(266, 0, 16, WORLD_H).fill(th.bank);
+        gg.rect(438, 0, 16, WORLD_H).fill(th.bank);
         for (let y = 18; y < WORLD_H + 30; y += 56) {
-            gg.circle(274, y + rnd() * 8, 12 + rnd() * 3).fill(0xffffff);
-            gg.circle(446, y + 14 + rnd() * 8, 12 + rnd() * 3).fill(0xffffff);
+            gg.circle(274, y + rnd() * 8, 12 + rnd() * 3).fill(th.bank);
+            gg.circle(446, y + 14 + rnd() * 8, 12 + rnd() * 3).fill(th.bank);
         }
         // snowy edges top and bottom
-        gg.ellipse(360, -44, 440, 76).fill(0xf3f9fe);
-        gg.ellipse(360, WORLD_H + 44, 440, 72).fill(0xf3f9fe);
+        gg.ellipse(360, -44, 440, 76).fill(th.bank);
+        gg.ellipse(360, WORLD_H + 44, 440, 72).fill(th.bank);
         groundLayer.addChild(gg);
 
         // houses
         for (const side of ['L', 'R'] as const) {
             for (let row = 0; row < 4; row++) {
-                const h = makeHouse(houseRoof(staticHouses.length));
+                const h = makeHouse(area, staticHouses.length, save.houses[area][staticHouses.length]);
                 staticHouses.push(h);
                 h.position.set(HOUSE_X[side], ROW_Y[row] - HOUSE_H / 2);
                 staticLayer.addChild(h);
@@ -490,15 +528,31 @@ export function createGameScene(app: Application, stage: Stage): Scene {
             const p = makePine(ps);
             p.position.set(px, py);
             staticLayer.addChild(p);
+            if (built >= 12) {
+                const bulbs = makeBulbs(ps);
+                bulbs.position.set(px, py);
+                staticLayer.addChild(bulbs);
+            }
         }
 
-        // snowmen + drifts for cosiness (kept out of the driveways and spawn spots)
+        // lamps light up the kerb once the street is worth looking at
+        if (built >= 5) {
+            for (const ly of [420, 690, 960]) {
+                for (const lx of [250, 470]) {
+                    const lamp = makeLamp(area === 2);
+                    lamp.position.set(lx, ly);
+                    staticLayer.addChild(lamp);
+                }
+            }
+        }
+
+        // snowmen, logs or crystals + drifts for cosiness (kept out of the driveways and spawn spots)
         const snowmen: [number, number][] = [
             [114, 396], [606, 398], [114, 662], [606, 662], [120, 1192], [604, 1194],
         ];
         for (const [sx, sy] of snowmen) {
-            const s = makeSnowman();
-            s.position.set(sx, sy);
+            const s = area === 0 ? makeSnowman() : area === 1 ? makeLogs() : makeCrystals();
+            s.position.set(sx, area === 0 ? sy : sy + 30);
             staticLayer.addChild(s);
         }
         const deco: [number, number, number, number][] = [
@@ -509,6 +563,8 @@ export function createGameScene(app: Application, stage: Stage): Scene {
             d.position.set(dx, dy);
             staticLayer.addChild(d);
         }
+        // tall roofs reach over the yard behind them
+        for (const h of staticHouses) staticLayer.addChild(h);
     }
 
     /* ================================================================ */
@@ -555,6 +611,9 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         if (id === DAILY_ID) job = dailyJob(today());
         else job = replay ? shuffledJob(id, Math.floor(Math.random() * 0x7fffffff)) : getJob(id);
 
+        area = id === DAILY_ID ? newestArea(store.get().save) : areaOfJob(id);
+        buildStaticWorld();
+
         // wipe everything dynamic
         clearContainer(jobLayer);
         clearContainer(snowLayer);
@@ -598,6 +657,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         maxHearts = t.maxHearts;
         hearts = maxHearts;
         tips = 0;
+        extra = 0;
         combo = 0;
         comboT = 0;
         bestCombo = 0;
@@ -885,7 +945,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
     }
 
     function patchRun(): void {
-        store.patch({ tips, combo, drivewaysCleared: clearedCount, foundThisRun: foundRun.length });
+        store.patch({ tips: tips + extra, combo, drivewaysCleared: clearedCount, foundThisRun: foundRun.length });
     }
 
     /* ================================================================ */
@@ -1069,9 +1129,21 @@ export function createGameScene(app: Application, stage: Stage): Scene {
     }
 
     function wakeHouse(dw: DwState): void {
-        const index = (dw.rect.side === 'L' ? 0 : 4) + dw.rect.row;
+        const homes = store.get().save.houses[area];
+        let index = houseOfDw(dw.rect.key);
+        // The daily is the same fight for everyone; elsewhere it is always the
+        // finest house on the street that takes offence (ties: the nearest).
+        const daily = job.dayKey !== null;
+        if (!daily) {
+            for (const key of job.dws) {
+                const i = houseOfDw(key);
+                if (homes[i].level > homes[index].level) index = i;
+            }
+        }
+        const { hp, size, reward } = wakingHouse(daily ? 0 : homes[index].level);
         const r = HOUSE_RECTS[index];
-        const art = makeHouseMimic(houseRoof(index));
+        const art = makeHouseMimic(area, index, homes[index]);
+        art.root.scale.set(size);
         const x = r.x + r.w / 2;
         const y = r.y + r.h / 2;
         art.root.position.set(x, y);
@@ -1088,7 +1160,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         jobLayer.addChild(patch);
         big = {
             art, pips, index, homeX: x, homeY: y, x, y,
-            state: 'rumble', t: 1.25, stamina: job.gentle ? 7.5 : 9.5, hp: 3, hitCd: 0, hop: 0,
+            state: 'rumble', t: 1.25, stamina: job.gentle ? 7.5 : 9.5, hp, maxHp: hp, size, reward, hitCd: 0, hop: 0,
         };
         drawPips(big);
         houseOutcome = 'chased';
@@ -1099,14 +1171,14 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         sfx.roar();
         buzz('heavy');
         say(WORLD_W / 2, y, 'Run!', 0xff8a5c, 58, 3, 1.3);
-        track('house_awake', { job: job.id });
+        track('house_awake', { job: job.id, level: homes[index].level });
     }
 
     /** Bonks left, as dots under it. */
     function drawPips(b: BigHouse): void {
         b.pips.clear();
-        for (let i = 0; i < 3; i++) {
-            b.pips.circle((i - 1) * 22, 0, 8).fill(i < b.hp ? 0xff5c6c : 0xffffff).stroke({ width: 3, color: INK });
+        for (let i = 0; i < b.maxHp; i++) {
+            b.pips.circle((i - (b.maxHp - 1) / 2) * 22, 0, 8).fill(i < b.hp ? 0xff5c6c : 0xffffff).stroke({ width: 3, color: INK });
         }
     }
 
@@ -1129,13 +1201,14 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         const win = b.hp <= 0;
         const gain = 40 * multiplier(combo) + (win ? 150 : 0);
         tips += gain;
+        if (win) extra += b.reward;
         const dx = b.x - player.x;
         const dy = b.y - player.y;
         const d = Math.hypot(dx, dy) || 1;
         b.x = clamp(b.x + (dx / d) * 70, 76, WORLD_W - 76);
         b.y = clamp(b.y + (dy / d) * 70, 200, WORLD_H - 80);
         burst(b.x, b.y, 18, 0xffffff, 280, 8, 0.6);
-        burst(b.x, b.y, 8, 0xffe08a, 220, 6, 0.5);
+        burst(b.x, b.y, win && b.reward > 0 ? 26 : 8, 0xffc93e, 260, 7, win ? 0.8 : 0.5);
         sfx.bonk();
         sfx.stomp();
         buzz(win ? 'success' : 'heavy');
@@ -1197,7 +1270,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
                 shake = Math.max(shake, 0.12);
                 burst(b.x, b.y + 66, 6, 0xffffff, 190, 6, 0.4);
             }
-            if (Math.abs(dx) < 72 && Math.abs(dy) < 66 && hurt('house', b.x, b.y)) {
+            if (Math.abs(dx) < 72 * b.size && Math.abs(dy) < 66 * b.size && hurt('house', b.x, b.y)) {
                 sfx.chomp();
                 b.state = 'stun';
                 b.t = 1.3;
@@ -1307,7 +1380,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
             if (dx * dx + dy * dy <= rr * rr) bonkMimic(m, t);
         }
         if (big && big.state === 'chase' && big.hitCd <= 0) {
-            if (Math.abs(big.x - tx) < 62 + r * 0.6 && Math.abs(big.y - ty) < 54 + r * 0.6) bonkHouse(big, t);
+            if (Math.abs(big.x - tx) < 62 * big.size + r * 0.6 && Math.abs(big.y - ty) < 54 * big.size + r * 0.6) bonkHouse(big, t);
         }
     }
 
@@ -1344,6 +1417,13 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         clearedCount += 1;
         const bonus = 40 + 15 * multiplier(combo);
         tips += bonus;
+        const home = houseOfDw(dw.rect.key);
+        const level = store.get().save.houses[area][home].level;
+        if (level > 0) {
+            extra += AREAS[area].thanks * level;
+            const r = HOUSE_RECTS[home];
+            burst(r.x + r.w / 2, r.y + r.h - 20, 4 + level * 4, 0xffc93e, 210, 7, 0.75);
+        }
         patchRun();
 
         const badge = new Container();
@@ -1408,17 +1488,16 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         const stars = success ? (total >= job.par[2] ? 3 : total >= job.par[1] ? 2 : 1) : 0;
         const prevBest = dayKey ? prevDaily : (save.best[String(job.id)] ?? 0);
         const isNewBest = success && total > prevBest;
-        const nextJobId = !dayKey && job.id < JOBS.length ? job.id + 1 : null;
-        const newUnlocked = success && nextJobId !== null && save.unlocked < nextJobId;
-        const nextSave: SaveData = {
+        // A lost job still pays half: never a wasted run, never the best plan.
+        const coins = success ? total + extra + streakBonus : Math.round((total + extra) / 2);
+        const nextSave: SaveData = syncUnlocks({
             ...save,
-            wallet: save.wallet + total + streakBonus,
-            unlocked: success && nextJobId !== null ? Math.max(save.unlocked, nextJobId) : save.unlocked,
-            currentJob: dayKey ? save.currentJob : success && nextJobId !== null ? nextJobId : job.id,
+            wallet: save.wallet + coins,
+            currentJob: dayKey ? save.currentJob : job.id,
             stars: success && !dayKey ? { ...save.stars, [String(job.id)]: Math.max(prevStars, stars) } : { ...save.stars },
             best: isNewBest && !dayKey ? { ...save.best, [String(job.id)]: total } : { ...save.best },
             found: save.found.slice(),
-            totalTips: save.totalTips + total + streakBonus,
+            totalTips: save.totalTips + coins,
             runs: save.runs + 1,
             jobsDone: save.jobsDone + (success ? 1 : 0),
             daily: dayKey
@@ -1429,7 +1508,11 @@ export function createGameScene(app: Application, stage: Stage): Scene {
                       best: isNewBest ? total : d.best,
                   }
                 : d,
-        };
+        });
+        // null when the next street has to be earned in town first
+        const nextJobId = !dayKey && job.id < JOBS.length && nextSave.unlocked > job.id ? job.id + 1 : null;
+        const newUnlocked = nextSave.unlocked > save.unlocked;
+        if (success && nextJobId !== null) nextSave.currentJob = nextJobId;
         writeSave(nextSave);
 
         const foundThisRun = foundRun.filter((id, i) => foundRun.indexOf(id) === i);
@@ -1442,6 +1525,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
             tips,
             clearBonus: timeBonus,
             total,
+            coins,
             timeLeft: Math.max(0, Math.round(timeLeft)),
             elapsed,
             stars,
@@ -1467,7 +1551,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
             overlay: success ? 'complete' : 'failed',
             overlayReturn: 'none',
             hearts,
-            tips,
+            tips: tips + extra,
             combo: 0,
             foundThisRun: foundThisRun.length,
         });
@@ -1975,6 +2059,8 @@ export function createGameScene(app: Application, stage: Stage): Scene {
     if (import.meta.env.DEV) {
         (window as unknown as Record<string, unknown>).__sor = {
             store,
+            buyHouse,
+            buyUpgrade,
             startJob,
             step: (ms: number) => tick({ deltaMS: ms } as Ticker),
             steer: (x: number, y: number) => {
@@ -1990,7 +2076,9 @@ export function createGameScene(app: Application, stage: Stage): Scene {
                 player: { x: player.x, y: player.y },
                 cells: cells.filter((c) => !c.cleared).map((c) => ({ x: c.x, y: c.y })),
                 mimics: mimics.map((m) => ({ x: m.x, y: m.y, state: m.state })),
-                house: big && { x: big.x, y: big.y, state: big.state, hp: big.hp },
+                house: big && { x: big.x, y: big.y, state: big.state, hp: big.hp, index: big.index },
+                area,
+                extra,
                 houseAt: job.houseAt,
                 callouts: floatLayer.children.length,
                 layout: JSON.stringify(job.waves),

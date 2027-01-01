@@ -124,22 +124,22 @@ export const UPGRADES: UpgradeDef[] = [
     {
         id: 'scoop',
         name: 'Wider shovel',
-        costs: [1800, 6000, 16000],
+        costs: [1200, 3500, 9000],
     },
     {
         id: 'boots',
         name: 'Faster boots',
-        costs: [1500, 5000, 13000],
+        costs: [1000, 3000, 7500],
     },
     {
         id: 'mittens',
         name: 'Longer combos',
-        costs: [1200, 4000, 11000],
+        costs: [800, 2500, 6000],
     },
     {
         id: 'cocoa',
         name: 'Extra heart',
-        costs: [2500, 9000],
+        costs: [1800, 5500],
     },
 ];
 
