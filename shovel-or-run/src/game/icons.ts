@@ -27,6 +27,10 @@ export const ICONS = {
     boots: `<path d="M14 5L31 5L31 24L40 29C43 31 43 35 42 37L13 37Z" fill="#a86b3c"/><path d="M12 37L43 37L43 43L12 43Z" fill="#3b4a6b"/><path d="M13 5L32 5L32 12L13 12Z" fill="#ffffff"/><path d="M25 20L31 20M25 26L32 26" fill="none" stroke="#ffe0b0"/>`,
     mittens: `<path d="M13 34L13 18C13 3 33 3 33 18C36 13 43 15 42 21C41 27 35 29 34 34Z" fill="#ff6b6b"/><rect x="11" y="33" width="25" height="10" rx="4" fill="#ffffff"/>`,
     cocoa: `<path d="M34 20C44 18 44 34 33 33" fill="none" stroke-width="9"/><path d="M34 20C43 19 43 33 33 32" fill="none" stroke="#ffffff" stroke-width="3"/><path d="M7 15L36 15L34 36C33 43 10 43 9 36Z" fill="#ffffff"/><ellipse cx="21.5" cy="15" rx="14.5" ry="5" fill="#8a4b3a"/><path d="M8 25L35 25L34.500 31L8.500 31Z" fill="#6c9bd6" stroke-width="0"/>`,
+    /* ---- power-ups ---- */
+    super: `<path d="M31 17L42 6" fill="none" stroke-width="9"/><path d="M31 17L42 6" fill="none" stroke="#a86b3c" stroke-width="4"/><path d="M12 13L35 36C29 44 16 46 7 42C2 37 2 22 12 13Z" fill="#ffc93e"/><path d="M9 25C7 29 7 33 9 37" fill="none" stroke="#ffffff"/><path d="M38 24L44 24M36 30L41 34" fill="none" stroke="#ff8a3c"/>`,
+    double: `<circle cx="18" cy="19" r="14" fill="#ffe08a"/><circle cx="29" cy="29" r="15" fill="#ffc93e"/><path d="M24 29L34 29M29 24L29 34" fill="none" stroke-width="4"/>`,
+    shield: `<path d="M24 4L41 10L41 23C41 34 33 41 24 45C15 41 7 34 7 23L7 10Z" fill="#9fe7ff"/><path d="M24 4L41 10L41 23C41 34 33 41 24 45Z" fill="#5cb8ec"/><path d="M16 24L22 30L33 17" fill="none" stroke="#ffffff" stroke-width="5"/>`,
     /* ---- interface ---- */
     heart: `<path d="M24 42C10 32 4 25 4 17C4 6 19 4 24 14C29 4 44 6 44 17C44 25 38 32 24 42Z" fill="#ff5c6c"/><path d="M12 15C12 13 14 12 16 12" fill="none" stroke="#ffffff"/>`,
     heartOff: `<path d="M24 42C10 32 4 25 4 17C4 6 19 4 24 14C29 4 44 6 44 17C44 25 38 32 24 42Z" fill="#8fa0bd"/>`,

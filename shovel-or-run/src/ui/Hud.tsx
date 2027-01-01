@@ -7,7 +7,7 @@
  * back in with pointer-events-auto.
  */
 import { useEffect, useState } from 'react';
-import { multiplier } from '../game/content.ts';
+import { multiplier, type PowerId } from '../game/content.ts';
 import { sfx } from '../game/audio.ts';
 import { setOverlay, useStore } from '../state/store.ts';
 import Icon from './Icon.tsx';
@@ -32,6 +32,28 @@ function DragGhost() {
     }, []);
     if (!on) return null;
     return <div data-ghost className="anim-drag absolute bottom-[24%] left-1/2 h-14 w-14 rounded-full border-4 border-ink bg-white/90" />;
+}
+
+/** What's active, each in a ring that empties as it runs out. */
+function Powers() {
+    const powers = useStore((s) => s.powers);
+    return (
+        <div data-powers className="absolute left-1/2 top-full flex -translate-x-1/2 gap-1.5">
+            {(Object.entries(powers) as [PowerId, number][]).map(([id, left]) => (
+                <span
+                    key={id}
+                    role="img"
+                    aria-label={`${id} active`}
+                    className={`anim-pop flex h-9 w-9 items-center justify-center rounded-full border-2 border-ink ${left <= 0.3 ? 'animate-pulse' : ''}`}
+                    style={{ background: `conic-gradient(var(--color-sun) ${left * 360}deg, var(--color-ink) 0)` }}
+                >
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white">
+                        <Icon name={id} className="h-5 w-5" />
+                    </span>
+                </span>
+            ))}
+        </div>
+    );
 }
 
 export default function Hud() {
@@ -65,8 +87,11 @@ export default function Hud() {
                     </div>
                 </div>
 
-                <div data-hud-time className={`hud-text text-[32px] leading-none tabular-nums ${urgent ? 'animate-pulse text-coral' : ''}`}>
-                    {fmtTime(timeLeft)}
+                <div className="relative">
+                    <div data-hud-time className={`hud-text text-[32px] leading-none tabular-nums ${urgent ? 'animate-pulse text-coral' : ''}`}>
+                        {fmtTime(timeLeft)}
+                    </div>
+                    <Powers />
                 </div>
 
                 <div className="flex items-center justify-end gap-2.5">

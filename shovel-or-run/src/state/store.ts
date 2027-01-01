@@ -8,7 +8,7 @@
  * store every frame re-renders React every frame.
  */
 import { useSyncExternalStore } from 'react';
-import { DAILY_ID, UPGRADES, type UpgradeId } from '../game/content.ts';
+import { DAILY_ID, UPGRADES, type PowerId, type UpgradeId } from '../game/content.ts';
 import { writeSave, type SaveData } from '../game/save.ts';
 import { PAINTS, areaOpen, houseCost, syncUnlocks, type HouseSave } from '../game/town.ts';
 import { sceneHandle } from '../game/bridge.ts';
@@ -81,6 +81,8 @@ export interface AppState {
     /** coins earned so far this run */
     tips: number;
     foundThisRun: number;
+    /** active power-ups and how much of each is left, 0.1..1 */
+    powers: Partial<Record<PowerId, number>>;
     result: JobResult | null;
     /** bumped once a daily score submission settles, so the board refetches */
     boardSeq: number;
@@ -108,6 +110,7 @@ let state: AppState = {
     maxHearts: 3,
     tips: 0,
     foundThisRun: 0,
+    powers: {},
     result: null,
     boardSeq: 0,
     save: null as unknown as SaveData,

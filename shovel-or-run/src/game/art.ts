@@ -318,15 +318,16 @@ export interface MimicArt {
     face: Graphics;
 }
 
-export function makeMimic(): MimicArt {
+export function makeMimic(gold = false): MimicArt {
     const root = new Container();
+    const [shade, skin, spot] = gold ? [0xe59a1f, 0xffc93e, 0xffe9a0] : [SNOW_SHADE, SNOW, 0xbcd6ee];
     const body = new Graphics();
     body.ellipse(2, 15, 40, 13).fill({ color: INK, alpha: 0.16 });
-    body.ellipse(0, 6, 37, 28).fill(SNOW_SHADE);
-    body.ellipse(0, 0, 36, 27).fill(SNOW);
-    body.ellipse(-11, -11, 15, 8).fill({ color: SNOW, alpha: 0.9 });
-    body.circle(18, 12, 2.4).fill({ color: 0xbcd6ee, alpha: 0.9 });
-    body.circle(-21, 13, 2).fill({ color: 0xbcd6ee, alpha: 0.9 });
+    body.ellipse(0, 6, 37, 28).fill(shade);
+    body.ellipse(0, 0, 36, 27).fill(skin);
+    body.ellipse(-11, -11, 15, 8).fill({ color: gold ? 0xffe9a0 : SNOW, alpha: 0.9 });
+    body.circle(18, 12, 2.4).fill({ color: spot, alpha: 0.9 });
+    body.circle(-21, 13, 2).fill({ color: spot, alpha: 0.9 });
     root.addChild(body);
 
     const face = new Graphics();
@@ -370,6 +371,56 @@ export function drawMimicFace(g: Graphics, mode: MimicFace): void {
             cap: 'round',
         });
     }
+}
+
+/* ------------------------------------------------------------------ */
+/* Goblin                                                              */
+/* ------------------------------------------------------------------ */
+
+export interface GoblinArt {
+    /** origin at its feet */
+    root: Container;
+    /** hops and flips */
+    body: Container;
+    sack: Graphics;
+}
+
+/** A snow goblin: all ears and grin, about as tall as the player. */
+export function makeGoblin(): GoblinArt {
+    const root = new Container();
+    const shadow = new Graphics().ellipse(0, 27, 28, 8).fill({ color: INK, alpha: 0.2 });
+    const body = new Container();
+    const line = { width: 3, color: INK, join: 'round', cap: 'round' } as const;
+    const sack = new Graphics();
+    sack.circle(-19, 0, 15).fill(0xa86b3c).stroke(line);
+    sack.roundRect(-25, -20, 12, 8, 3).fill(0xa86b3c).stroke(line);
+    sack.circle(-19, 1, 6.5).fill(0xffc93e).stroke({ width: 2, color: INK });
+    sack.visible = false;
+    const g = new Graphics();
+    for (const x of [-7, 7]) g.roundRect(x - 5, 8, 11, 12, 4).fill(0x3b4a6b).stroke(line);
+    g.roundRect(-13, -10, 26, 24, 9).fill(0x8f78e6).stroke(line);
+    // ears
+    g.poly([-13, -28, -40, -40, -17, -15]).fill(0x6fcf7a).stroke(line);
+    g.poly([13, -28, 40, -40, 17, -15]).fill(0x6fcf7a).stroke(line);
+    g.poly([-17, -26, -31, -34, -18, -20]).fill(0xff9fb0);
+    g.poly([17, -26, 31, -34, 18, -20]).fill(0xff9fb0);
+    // head
+    g.ellipse(0, -24, 20, 17).fill(0x6fcf7a).stroke(line);
+    g.circle(-7, -27, 6).fill(SNOW).stroke({ width: 2, color: INK });
+    g.circle(8, -27, 6).fill(SNOW).stroke({ width: 2, color: INK });
+    g.circle(-5, -26, 2.6).fill(INK);
+    g.circle(10, -26, 2.6).fill(INK);
+    g.moveTo(-10, -16).quadraticCurveTo(1, -6, 13, -17).stroke(line);
+    g.poly([3, -12, 8, -13, 6, -7]).fill(SNOW);
+    // a hat it clearly stole
+    g.poly([-15, -36, 0, -60, 15, -36]).fill(0xe25058).stroke(line);
+    g.roundRect(-17, -40, 34, 8, 4).fill(SNOW).stroke(line);
+    g.circle(0, -60, 5).fill(SNOW).stroke(line);
+    sack.scale.set(1.35);
+    g.scale.set(1.35);
+    body.addChild(sack, g);
+    root.addChild(shadow, body);
+    return { root, body, sack };
 }
 
 /* ------------------------------------------------------------------ */

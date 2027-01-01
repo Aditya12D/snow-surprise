@@ -36,8 +36,11 @@ This file is the single source of truth for picking the project up cold. Read §
 - An area opens when its neighbour's last job is done AND stars + house levels there reach `need`. `syncUnlocks()` only ever opens; old saves keep what they had.
 - The finest house on the street is always the one that wakes (3-5 bonks, bigger, pays more). The daily ignores house levels so the board stays fair.
 - **Score and coins are separate:** `result.total` is score (stars, bests, leaderboard); `result.coins` goes in the wallet (adds house thanks, house bounty, streak). A lost job pays half.
-- Next, agreed order: goblin + golden mimic, buried gifts with 3 power-ups (Super Shovel, Double Coins, Shield); then a landmark per area and polish. Feature stop Jan 9. Not wanted: building resources, more currencies, blinding storms, monsters that don't come out of the snow.
+- **Goblin, golden mimic, gifts (done, Jan 2, 2027):** `src/game/surprises.ts` (goblin, gifts, power-up timers), golden mimic is a flag on `Mimic` in `scene.ts`, placement and odds in `addSurprises()` in `content.ts` (seeded; the daily is the same for everyone). Goblins take run coins only, never score or hearts. Power-ups: 8/10/12 s, same one refills, different ones coexist, cleared on every new job, never saved. Double coins pays into `extra`, not score. Test: `node scripts/surprises.mjs [dir]`.
+- Next: a landmark per area and polish. Feature stop Jan 9. Not wanted: building resources, more currencies, blinding storms, monsters that don't come out of the snow.
 - Tests: `node scripts/town.mjs rules|fights|fit`, `node scripts/town.mjs look <dir>`. Shared test player: `scripts/player.mjs`. Restart the dev server after editing files if a script imports modules itself.
+
+**Git:** work after the town is on branch `goblin-and-gifts`. The user decides about merging; do not merge or push to `main`. The GitHub repo is PUBLIC.
 
 **Tests**
 - `npm.cmd run dev -- --port 5199 --strictPort`, then `node scripts/bot.mjs sim` (all jobs, dailies, failures, streaks), `node scripts/bot.mjs career 7` (balance report), `node scripts/bot.mjs shots`, `node scripts/drag.mjs` (real pointer input).

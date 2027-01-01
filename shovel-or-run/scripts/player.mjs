@@ -18,6 +18,8 @@ export const BOT = `(() => {
         if (me.y < 260 || me.y > 1180) G.steer(360 + (me.x - h.x), 700); return s; }
     }
     if (chaser && chaser.d < 130 && style !== 'victim') { G.steer(chaser.x, chaser.y); return s; }
+    const gift = near(me, s.gifts); if (gift && style !== 'victim') { G.steer(gift.x, gift.y); return s; }
+    if (s.goblin && style !== 'victim' && (s.goblin.state === 'rush' || s.goblin.state === 'flee')) { G.steer(s.goblin.x, s.goblin.y); return s; }
     const c = near(me, s.cells);
     if (c) { if (c.d < 14) dodge = 12; if (dodge-- > 0) G.steer(360, me.y + 1); else G.steer(c.x, c.y); }
     return s;
@@ -36,6 +38,8 @@ export const BOT = `(() => {
       const brave = Math.hypot(h.x - me.x, h.y - me.y) > 120 && Math.random() < 0.65;
       hAim = brave ? { x: h.x + j(40), y: h.y + j(40) } : { x: 360 + (me.x - h.x) * 1.5, y: me.y + (h.y > me.y ? -220 : 220) };
     } else if (chaser && chaser.d < 150) hAim = { x: chaser.x + j(40), y: chaser.y + j(40) };
+    else if (near(me, s.gifts)) { const g = near(me, s.gifts); hAim = { x: g.x + j(24), y: g.y + j(24) }; }
+    else if (s.goblin && (s.goblin.state === 'flee' || s.goblin.state === 'rush')) hAim = { x: s.goblin.x + j(40), y: s.goblin.y + j(40) };
     else { const c = near(me, s.cells); if (c) { const k = c.d < 20 ? -60 : 24; hAim = { x: c.x + ((c.x - me.x) / (c.d || 1)) * k + j(34), y: c.y + ((c.y - me.y) / (c.d || 1)) * k + j(34) }; } }
     if (hAim) G.steer(hAim.x, hAim.y);
     return now;
@@ -49,6 +53,7 @@ export const BOT = `(() => {
       s = style === 'human' ? human() : act(style);
       if (s.house) seen.add('house:' + s.house.state);
       for (const m of s.mimics) seen.add('mimic:' + m.state);
+      if (s.goblin) seen.add('goblin:' + s.goblin.state); if (s.gifts.length) seen.add('gift'); for (const k in s.powers) seen.add('power:' + k); if (s.golds) seen.add('gold');
       if (stopWhen && stopWhen(s)) return { stopped: true, s };
       G.step(16.7);
     }

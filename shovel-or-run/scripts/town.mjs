@@ -93,8 +93,8 @@ try {
   const d = await win(0);
   check('daily: everyone fights the same 3-bonk house', d?.hp === 3, d);
   const w0 = (await save()).wallet;
-  const f = await p.ev(`(() => { const S = __sor.store; S.patch({ overlay: 'none', result: null }); __sor.startJob(2); let s; for (let i = 0; i < 12000 && S.get().overlay === 'none'; i++) { s = __sor.snap(); if (i < 190 && s.cells[0]) __sor.steer(s.cells[0].x, s.cells[0].y); __sor.step(16.7); } return S.get().result; })()`);
-  check('a lost job pays half', !f.success && f.total > 0 && Math.abs(f.coins - f.total / 2) <= 60 && (await save()).wallet === w0 + f.coins, f);
+  const f = await p.ev(`(() => { const S = __sor.store; S.patch({ overlay: 'none', result: null }); __sor.startJob(2); let s; for (let i = 0; i < 12000 && S.get().overlay === 'none'; i++) { s = __sor.snap(); if (i < 190 && s.cells[0]) __sor.steer(s.cells[0].x, s.cells[0].y); __sor.step(16.7); } return { ...S.get().result, extra: __sor.snap().extra }; })()`);
+  check('a lost job pays half', !f.success && f.total > 0 && f.coins === Math.round((f.total + f.extra) / 2) && (await save()).wallet === w0 + f.coins, f);
 
   }
   // Every area at every stage, in town and on the street, on small and tall phones.

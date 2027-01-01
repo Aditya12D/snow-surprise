@@ -185,6 +185,11 @@ class SfxEngine {
         this.noise(1.0, { filter: 'lowpass', freq: 700, to: 120, gain: 0.3, attack: 0.1 });
     }
 
+    /** A goblin having a great time. */
+    giggle(): void {
+        [740, 880, 740, 990, 830].forEach((f, i) => this.tone(f, 0.07, { type: 'square', gain: 0.07, delay: i * 0.085, to: f * 1.25 }));
+    }
+
     stomp(): void {
         this.tone(88, 0.18, { type: 'sine', gain: 0.3, to: 36 });
         this.noise(0.14, { filter: 'lowpass', freq: 420, to: 140, gain: 0.2 });

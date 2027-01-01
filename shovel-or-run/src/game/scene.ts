@@ -34,11 +34,14 @@ import {
     shuffledJob,
     tuning,
     type DwRect,
+    type HazardType,
     type JobDef,
+    type PowerId,
 } from './content.ts';
 import { AREAS, areaOfJob, houseLevels, houseOfDw, newestArea, syncUnlocks, wakingHouse } from './town.ts';
 import { store, setOverlay, closeOverlay, buyHouse, buyUpgrade, type HitReason, type JobResult } from '../state/store.ts';
 import { setSceneHandle } from './bridge.ts';
+import { createSurprises } from './surprises.ts';
 import { sfx } from './audio.ts';
 import { iconSvg } from './icons.ts';
 import { writeSave, type SaveData } from './save.ts';
@@ -77,7 +80,6 @@ export interface Scene {
 type Tuning = ReturnType<typeof tuning>;
 type MimicState = 'hidden' | 'waking' | 'chasing' | 'cooling' | 'gone';
 type RunPhase = 'intro' | 'playing' | 'clearing' | 'done';
-type HazardKind = 'mimic' | 'sinkhole' | 'portal';
 
 const WORLD_W = 720;
 const WORLD_H = 1280;
@@ -196,7 +198,8 @@ interface CellState {
     /** >0 while the tile is still falling into place */
     fallT: number;
     itemId: string | null;
-    hazard: HazardKind | null;
+    hazard: HazardType | null;
+    power: PowerId | null;
     mimic: Mimic | null;
 }
 
@@ -210,6 +213,8 @@ interface Mimic {
     hitCd: number;
     wob: number;
     cell: CellState | null;
+    gold: boolean;
+    hp: number;
 }
 
 /** A house that woke up when its driveway was cleared. */
@@ -313,6 +318,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
     const carLayer = new Container();
     const ballLayer = new Container();
     const mimicLayer = new Container();
+    const surpriseLayer = new Container();
     const bigLayer = new Container();
     const flakeLayer = new Container();
     const playerLayer = new Container();
@@ -328,6 +334,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         carLayer,
         ballLayer,
         mimicLayer,
+        surpriseLayer,
         bigLayer,
         playerLayer,
         partLayer,
@@ -341,6 +348,11 @@ export function createGameScene(app: Application, stage: Stage): Scene {
     const comboBar = new Graphics();
     comboBar.visible = false;
     playerLayer.addChild(comboBar);
+    const bubble = new Graphics();
+    bubble.circle(0, 0, 46).fill({ color: 0x9fe7ff, alpha: 0.28 }).stroke({ width: 4, color: 0x5cb8ec, alpha: 0.9 });
+    bubble.ellipse(-18, -24, 11, 6).fill({ color: 0xffffff, alpha: 0.7 });
+    bubble.visible = false;
+    playerLayer.addChild(bubble);
 
     /* ---------------- particle pool ---------------- */
     const particles: Particle[] = [];
@@ -430,6 +442,49 @@ export function createGameScene(app: Application, stage: Stage): Scene {
     let foundRun: string[] = [];
     let newRun: string[] = [];
 
+
+    /* ---------------- goblins, gifts, power-ups ---------------- */
+    const surprises = createSurprises({
+        layer: surpriseLayer,
+        player,
+        burst,
+        say,
+        free: (x, y, r) => collideHouses(clamp(x, X_MIN, X_MAX), clamp(y, Y_MIN + 20, Y_MAX - 20), r, big?.index ?? -1),
+        coins: () => tips + extra,
+        addCoins: (n) => {
+            extra += n;
+            patchRun();
+        },
+        bonked: (x, y) => {
+            countBonk(x, y);
+            patchRun();
+        },
+        houseAwake: houseBusy,
+        away: () => sinkT > 0,
+        settled: checkStreet,
+        powersChanged: (powers) => store.patch({ powers }),
+    });
+
+    /** Score for the player. Double coins pays the second half outside the score. */
+    function earn(n: number): void {
+        tips += n;
+        if (surprises.active('double')) extra += n;
+    }
+
+    /** The parts every bonk shares: combo, score, impact. */
+    function countBonk(x: number, y: number): void {
+        combo += 2;
+        comboT = tuning(store.get().save.upgrades).comboWindow;
+        if (combo > bestCombo) bestCombo = combo;
+        earn(80 * multiplier(combo));
+        burst(x, y, 16, 0xffffff, 230, 6, 0.55);
+        burst(x, y, 8, 0xffe08a, 190, 5, 0.5);
+        sfx.bonk();
+        buzz('heavy');
+        slowT = 0.1;
+        shake = 0.3;
+        say(x, y - 50, 'Bonk!', 0xffe08a, 36, 2);
+    }
 
     /* ---------------- static world ---------------- */
     /** The street as the player has built it. Rebuilt only when that changed. */
@@ -623,6 +678,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         clearContainer(ballLayer);
         clearContainer(mimicLayer);
         clearContainer(bigLayer);
+        surprises.reset();
         for (const h of staticHouses) h.visible = true;
         big = null;
         houseOutcome = 'none';
@@ -726,14 +782,14 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         portals = [];
 
         // specials lookup (items and hazards never share a cell: see buildJob)
-        const specials = new Map<string, { item?: string; hazard?: HazardKind }>();
+        const specials = new Map<string, { item?: string; hazard?: HazardType; power?: PowerId }>();
         for (const it of job.waves[w].items) {
             const k = `${it.dw}:${it.cell}`;
             specials.set(k, { ...(specials.get(k) ?? {}), item: it.item });
         }
         for (const hz of job.waves[w].hazards) {
             const k = `${hz.dw}:${hz.cell}`;
-            specials.set(k, { ...(specials.get(k) ?? {}), hazard: hz.type });
+            specials.set(k, { ...(specials.get(k) ?? {}), hazard: hz.type, power: hz.power });
         }
 
         const cw = DRIVE_W / CELL_COLS;
@@ -760,6 +816,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
                     fallT: 0,
                     itemId: sp?.item ?? null,
                     hazard: sp?.hazard ?? null,
+                    power: sp?.power ?? null,
                     mimic: null,
                 };
                 dws.cells.push(cell);
@@ -771,7 +828,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
             if (hz.type !== 'mimic') continue;
             const cell = cells.find((c) => c.dw.rect.key === hz.dw && c.idx === hz.cell);
             if (!cell) continue;
-            const art = makeMimic();
+            const art = makeMimic(!!hz.gold);
             art.root.position.set(cell.x, cell.y);
             drawMimicFace(art.face, 'hidden');
             mimicLayer.addChild(art.root);
@@ -785,6 +842,8 @@ export function createGameScene(app: Application, stage: Stage): Scene {
                 hitCd: 0,
                 wob: Math.random() * 6,
                 cell,
+                gold: !!hz.gold,
+                hp: hz.gold ? 2 : 1,
             };
             cell.mimic = m;
             mimics.push(m);
@@ -966,7 +1025,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
     function collectItem(itemId: string): void {
         const def = itemById(itemId);
         const gain = 100;
-        tips += gain;
+        earn(gain);
         foundRun.push(itemId);
         const save = store.get().save;
         const isNew = !save.found.includes(itemId);
@@ -1102,22 +1161,29 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         if (m.cell && !m.cell.cleared) clearCell(m.cell, tuning(store.get().save.upgrades));
     }
 
-    function bonkMimic(m: Mimic, t: Tuning): void {
-        m.state = 'gone';
-        m.root.visible = false;
-        drawMimicFace(m.art.face, 'dizzy');
-        combo += 2;
-        comboT = t.comboWindow;
-        if (combo > bestCombo) bestCombo = combo;
-        const gain = 80 * multiplier(combo);
-        tips += gain;
-        burst(m.x, m.y, 16, 0xffffff, 230, 6, 0.55);
-        burst(m.x, m.y, 8, 0xffe08a, 190, 5, 0.5);
-        sfx.bonk();
-        buzz('heavy');
-        slowT = 0.1;
-        shake = 0.3;
-        say(m.x, m.y - 50, 'Bonk!', 0xffe08a, 36, 2);
+    function bonkMimic(m: Mimic): void {
+        m.hp -= 1;
+        countBonk(m.x, m.y);
+        if (m.hp > 0) {
+            // Golden ones take two: knocked back, then it comes again.
+            const d = Math.hypot(m.x - player.x, m.y - player.y) || 1;
+            m.x = clamp(m.x + ((m.x - player.x) / d) * 70, 30, WORLD_W - 30);
+            m.y = clamp(m.y + ((m.y - player.y) / d) * 70, Y_MIN, Y_MAX);
+            m.root.position.set(m.x, m.y);
+            m.state = 'waking';
+            m.t = 0.55;
+        } else {
+            m.state = 'gone';
+            m.root.visible = false;
+            drawMimicFace(m.art.face, 'dizzy');
+            if (m.gold) {
+                extra += 400 * (area + 1);
+                burst(m.x, m.y, 34, 0xffc93e, 300, 8, 0.95);
+                sfx.newItem();
+                surprises.dropGift(m.x, m.y, (['super', 'double', 'shield'] as const)[(m.cell?.idx ?? 0) % 3]);
+                track('golden_mimic', { job: job.id });
+            }
+        }
         patchRun();
     }
 
@@ -1163,6 +1229,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
             state: 'rumble', t: 1.25, stamina: job.gentle ? 7.5 : 9.5, hp, maxHp: hp, size, reward, hitCd: 0, hop: 0,
         };
         drawPips(big);
+        surprises.scare();
         houseOutcome = 'chased';
         zoomX = x;
         zoomY = y;
@@ -1200,7 +1267,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         if (combo > bestCombo) bestCombo = combo;
         const win = b.hp <= 0;
         const gain = 40 * multiplier(combo) + (win ? 150 : 0);
-        tips += gain;
+        earn(gain);
         if (win) extra += b.reward;
         const dx = b.x - player.x;
         const dy = b.y - player.y;
@@ -1275,7 +1342,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
                 b.state = 'stun';
                 b.t = 1.3;
             } else if (b.stamina <= 0) {
-                tips += 60;
+                earn(60);
                 patchRun();
                 say(b.x, b.y - 104, 'Escaped!', MINT, 42, 3);
                 settleHouse('home', 0);
@@ -1323,6 +1390,14 @@ export function createGameScene(app: Application, stage: Stage): Scene {
 
     function hurt(reason: HitReason, fromX: number, fromY: number): boolean {
         if (invuln > 0 || sinkT > 0 || runPhase === 'done' || runPhase === 'clearing') return false;
+        if (surprises.active('shield')) {
+            // Bounces off: whatever hit us reacts as if it had landed.
+            invuln = 0.6;
+            shake = 0.15;
+            sfx.popOut();
+            burst(player.x, player.y, 12, 0x9fe7ff, 240, 6, 0.45);
+            return true;
+        }
         // On the very first job surprises scare you, but never end the run.
         hearts = Math.max(job.gentle ? 1 : 0, hearts - 1);
         lastHit = reason;
@@ -1372,12 +1447,13 @@ export function createGameScene(app: Application, stage: Stage): Scene {
             toClear.push(c);
         }
         for (const c of toClear) clearCell(c, t);
+        surprises.swing(tx, ty, r);
         for (const m of mimics) {
             if (m.state !== 'chasing') continue;
             const dx = m.x - tx;
             const dy = m.y - ty;
             const rr = r + 16;
-            if (dx * dx + dy * dy <= rr * rr) bonkMimic(m, t);
+            if (dx * dx + dy * dy <= rr * rr) bonkMimic(m);
         }
         if (big && big.state === 'chase' && big.hitCd <= 0) {
             if (Math.abs(big.x - tx) < 62 * big.size + r * 0.6 && Math.abs(big.y - ty) < 54 * big.size + r * 0.6) bonkHouse(big, t);
@@ -1395,7 +1471,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         if (combo > bestCombo) bestCombo = combo;
         const mult = multiplier(combo);
         const gain = 5 * mult;
-        tips += gain;
+        earn(gain);
         burst(c.x, c.y, 3, 0xffffff, 130, 5, 0.42);
         spray(c.x, c.y);
         sfx.crunch(combo);
@@ -1406,6 +1482,8 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         patchRun();
 
         if (c.itemId) spawnPickup(c.x, c.y, c.itemId);
+        if (c.hazard === 'gift') surprises.dropGift(c.x, c.y, c.power ?? 'super');
+        else if (c.hazard === 'goblin') surprises.hideGoblin(c.x, c.y);
         if (c.hazard === 'sinkhole') triggerSinkhole(c, t);
         else if (c.hazard === 'portal') openPortal(c);
 
@@ -1416,7 +1494,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         dw.done = true;
         clearedCount += 1;
         const bonus = 40 + 15 * multiplier(combo);
-        tips += bonus;
+        earn(bonus);
         const home = houseOfDw(dw.rect.key);
         const level = store.get().save.houses[area][home].level;
         if (level > 0) {
@@ -1452,8 +1530,10 @@ export function createGameScene(app: Application, stage: Stage): Scene {
     /** Called whenever a driveway is finished or a house settles down. */
     function checkStreet(): void {
         if (houseBusy()) return;
-        if (clearedCount >= totalDws) celebrate();
-        else if (clearedCount === (wave + 1) * job.dws.length) nextSnowfall();
+        if (clearedCount >= totalDws) {
+            // the clock has stopped: finish chasing first
+            if (!surprises.busy()) celebrate();
+        } else if (clearedCount === (wave + 1) * job.dws.length) nextSnowfall();
     }
 
     function celebrate(): void {
@@ -1489,7 +1569,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         const prevBest = dayKey ? prevDaily : (save.best[String(job.id)] ?? 0);
         const isNewBest = success && total > prevBest;
         // A lost job still pays half: never a wasted run, never the best plan.
-        const coins = success ? total + extra + streakBonus : Math.round((total + extra) / 2);
+        const coins = success ? Math.max(0, total + extra) + streakBonus : Math.round(Math.max(0, total + extra) / 2);
         const nextSave: SaveData = syncUnlocks({
             ...save,
             wallet: save.wallet + coins,
@@ -1604,7 +1684,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         const moving = ix !== 0 || iy !== 0;
         player.moving = moving;
         if (moving) {
-            const sp = t.walkSpeed * (digT > 0 ? DIG_DRAG : 1);
+            const sp = t.walkSpeed * (digT > 0 && !surprises.active('super') ? DIG_DRAG : 1);
             const a = collideHouses(player.x + ix * sp * dt, player.y, 14, big?.index ?? -1);
             const b = collideHouses(a.x, player.y + iy * sp * dt, 14, big?.index ?? -1);
             player.x = clamp(b.x, X_MIN, X_MAX);
@@ -1636,6 +1716,10 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         const base = Math.atan2(facing.y, facing.x);
         const swing = player.moving ? Math.sin(movingT * 21) * 0.55 + 0.22 : 0.9;
         playerArt.shovel.rotation = base + swing;
+        playerArt.shovel.scale.set(surprises.active('super') ? 1.6 : 1);
+        bubble.visible = surprises.active('shield');
+        bubble.position.set(player.x, player.y - 6);
+        bubble.scale.set(1 + Math.sin(clock * 5) * 0.04);
         playerArt.body.y = player.moving ? -Math.abs(Math.sin(movingT * 13)) * 2.4 : 0;
         playerArt.root.alpha = invuln > 0 && Math.floor(clock * 16) % 2 === 0 ? 0.45 : 1;
         comboBar.visible = combo > 0;
@@ -1655,8 +1739,8 @@ export function createGameScene(app: Application, stage: Stage): Scene {
     function updateMimics(dt: number, active: boolean, t: Tuning): void {
         for (const m of mimics) {
             if (m.state === 'gone') continue;
+            if (m.gold && Math.random() < dt * 4) burst(m.x, m.y - 12, 1, 0xffe08a, 90, 5, 0.7);
             if (m.state === 'hidden') {
-                const d = Math.hypot(player.x - m.x, player.y - m.y);
                 m.root.rotation = 0;
                 m.root.scale.set(1 + Math.sin(clock * 2.2 + m.wob) * 0.025, 1 - Math.sin(clock * 2.2 + m.wob) * 0.02);
             } else if (m.state === 'waking') {
@@ -1676,7 +1760,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
                 const dx = player.x - m.x;
                 const dy = player.y - m.y;
                 const d = Math.hypot(dx, dy) || 1;
-                const sp = job.gentle ? 100 : 150 + job.id * 4;
+                const sp = job.gentle ? 100 : (150 + job.id * 4) * (m.gold ? 1.15 : 1);
                 if (d > 8) {
                     m.x = clamp(m.x + (dx / d) * sp * dt, 30, WORLD_W - 30);
                     m.y = clamp(m.y + (dy / d) * sp * dt, Y_MIN, Y_MAX);
@@ -1811,6 +1895,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         }
         clock += dt;
         const t = tuning(st.save.upgrades);
+        if (surprises.active('super')) t.scoopRadius *= 1.55;
         if (t.maxHearts !== maxHearts) {
             const d = t.maxHearts - maxHearts;
             maxHearts = t.maxHearts;
@@ -1917,6 +2002,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         // ----- hazards -----
         updateMimics(dt, active, t);
         updateHouse(dt, active);
+        if (active) surprises.update(dt);
         if (active) {
             if (runPhase === 'playing' && job.snowballs) {
                 ballT -= dt;
@@ -2061,6 +2147,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
             store,
             buyHouse,
             buyUpgrade,
+            surprises,
             startJob,
             step: (ms: number) => tick({ deltaMS: ms } as Ticker),
             steer: (x: number, y: number) => {
@@ -2075,7 +2162,9 @@ export function createGameScene(app: Application, stage: Stage): Scene {
                 tips,
                 player: { x: player.x, y: player.y },
                 cells: cells.filter((c) => !c.cleared).map((c) => ({ x: c.x, y: c.y })),
-                mimics: mimics.map((m) => ({ x: m.x, y: m.y, state: m.state })),
+                mimics: mimics.map((m) => ({ x: m.x, y: m.y, state: m.state, gold: m.gold, hp: m.hp })),
+                ...surprises.snap(),
+                golds: mimics.filter((m) => m.gold).length,
                 house: big && { x: big.x, y: big.y, state: big.state, hp: big.hp, index: big.index },
                 area,
                 extra,
