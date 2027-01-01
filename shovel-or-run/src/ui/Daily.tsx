@@ -1,24 +1,24 @@
-/** Daily Mystery Street UI: menu/result entry button and today's top scores. */
+/** Daily street UI: entry button and today's top scores. */
 import { useEffect, useState } from 'react';
-import { DAILY_ID, dailyJob, previousDay } from '../game/content.ts';
+import { DAILY_ID, previousDay } from '../game/content.ts';
 import { hoursToNextDay, today } from '../game/host.ts';
 import { sfx } from '../game/audio.ts';
 import { fetchDailyBoard, track, type DailyBoard } from '../game/telemetry.ts';
 import { playJob, useStore } from '../state/store.ts';
+import Icon from './Icon.tsx';
 
-/** Big entry button. Hidden until the first job is done (one lesson at a time). */
+/** Hidden until the first job is done (one lesson at a time). */
 export function DailyButton({ from }: { from: string }) {
     const daily = useStore((s) => s.save.daily);
     const jobsDone = useStore((s) => s.save.jobsDone);
     if (jobsDone < 1) return null;
     const day = today();
     const done = daily.last === day;
-    const alive = done || daily.last === previousDay(day);
-    const streak = alive ? daily.streak : 0;
+    const streak = done || daily.last === previousDay(day) ? daily.streak : 0;
     return (
         <button
             type="button"
-            className="pointer-events-auto flex w-full select-none items-center gap-2.5 rounded-2xl bg-[#6d4bd8] px-3 py-2.5 text-left font-game text-white shadow-[0_4px_0_#4a2fa3] transition-all duration-75 active:translate-y-[3px] active:shadow-[0_1px_0_#4a2fa3]"
+            className="btn flex w-full items-center gap-2.5 bg-[#8f78e6] px-3.5 py-2.5 text-left text-lg text-white"
             onClick={() => {
                 sfx.unlock();
                 sfx.click();
@@ -26,15 +26,19 @@ export function DailyButton({ from }: { from: string }) {
                 playJob(DAILY_ID);
             }}
         >
-            <span className="text-3xl leading-none">🎁</span>
-            <span className="min-w-0 flex-1">
-                <span className="block text-[10px] font-bold tracking-[0.18em] text-white/75">
-                    {done ? `CLEARED! NEW STREET IN ${hoursToNextDay()}H` : "TODAY'S MYSTERY STREET"}
+            <Icon name="gift" className="h-8 w-8" />
+            <span className="min-w-0 flex-1 truncate">Daily street</span>
+            {done && (
+                <span className="flex items-center gap-1 text-base tabular-nums">
+                    <Icon name="clock" />
+                    {hoursToNextDay()}h
                 </span>
-                <span className="block truncate text-[17px] font-bold leading-tight">{dailyJob(day).name}</span>
-            </span>
+            )}
             {streak > 0 && (
-                <span className="shrink-0 rounded-full bg-white/20 px-2.5 py-1 text-sm font-bold">🔥 {streak}</span>
+                <span className="flex items-center gap-0.5 tabular-nums">
+                    <Icon name="flame" />
+                    {streak}
+                </span>
             )}
         </button>
     );
@@ -51,27 +55,17 @@ export function DailyBoardCard() {
         };
     }, [seq]);
     if (!board || board.rows.length === 0) return null;
+    const listed = board.rows.some((r) => r.rank === board.myRank);
     return (
-        <div className="mt-2 rounded-2xl bg-[#efeaff] p-3 font-body text-[14px] font-bold">
-            <div className="mb-1 flex justify-between font-game text-[11px] tracking-[0.14em] text-[#5a3cc0]">
-                <span>TODAY'S BEST</span>
-                {board.myRank !== null && (
-                    <span>
-                        YOU: #{board.myRank} OF {board.total}
-                    </span>
-                )}
-            </div>
+        <div className="mt-4 font-body text-[15px] font-bold tabular-nums">
             {board.rows.map((r) => (
-                <div
-                    key={r.rank}
-                    className={`flex justify-between gap-2 ${r.rank === board.myRank ? 'text-[#5a3cc0]' : 'text-inksoft'}`}
-                >
-                    <span className="min-w-0 truncate">
-                        {r.rank}. {r.name}
-                    </span>
-                    <span className="tabular-nums">{r.score}</span>
+                <div key={r.rank} className={`flex gap-2 rounded-lg px-2 py-0.5 ${r.rank === board.myRank ? 'bg-sun' : ''}`}>
+                    <span className="w-5">{r.rank}</span>
+                    <span className="min-w-0 flex-1 truncate">{r.name}</span>
+                    <span>{r.score}</span>
                 </div>
             ))}
+            {!listed && board.myRank !== null && <div className="mt-1 rounded-lg bg-sun px-2 py-0.5">You: {board.myRank}</div>}
         </div>
     );
 }

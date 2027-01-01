@@ -20,7 +20,7 @@ const BOT = `(() => {
   let dodge = 0;
   // style: fight | flee | idle | victim
   const act = (style) => {
-    const s = G.snap(), me = s.player, h = s.house;
+    const s = G.snap(), me = s.player, h = s.house; window.__maxCallouts = Math.max(window.__maxCallouts ?? 0, s.callouts);
     if (style === 'idle') return s;
     const awake = h && ['rumble', 'chase', 'stun'].includes(h.state);
     const chaser = near(me, s.mimics.filter((m) => m.state === 'chasing'));
@@ -39,7 +39,7 @@ const BOT = `(() => {
   // 'human': sees the street with a delay, aims sloppily, commits to a target.
   let hq = [], hNext = 0, hAim = null, hTick = 0;
   const human = () => {
-    const now = G.snap(); hTick++;
+    const now = G.snap(); hTick++; window.__maxCallouts = Math.max(window.__maxCallouts ?? 0, now.callouts);
     hq.push(now); if (hq.length > 17) hq.shift();          // ~280 ms reaction time
     if (hTick < hNext) { if (hAim) G.steer(hAim.x, hAim.y); return now; }
     hNext = hTick + 14 + Math.floor(Math.random() * 14);    // re-decides 2-4x a second
@@ -56,7 +56,7 @@ const BOT = `(() => {
   };
   const run = (job, style, stopWhen, max = 12000) => {
     hq = []; hNext = 0; hAim = null; hTick = 0;
-    S.patch({ overlay: 'none', result: null, newItem: null });
+    S.patch({ overlay: 'none', result: null });
     G.startJob(job);
     const seen = new Set(); let s;
     for (let i = 0; i < max && S.get().overlay === 'none'; i++) {
@@ -154,8 +154,21 @@ try {
     console.log('chase', await goto_(1, 'flee', 's.house && s.house.state === "chase" && Math.hypot(s.house.x - s.player.x, s.house.y - s.player.y) < 215')); await snap('n4-house-chase', 120);
     console.log('win', await goto_(1, 'fight', 'false')); await snap('n5-complete', 900);
     console.log('daily', await goto_(0, 'fight', 'false')); await snap('n6-daily-complete', 1200);
-    console.log('menu'); await p.ev(`__sor.store.patch({ overlay: 'none', phase: 'menu' })`); await snap('n7-menu', 700);
+
+    for (const [o, n] of [['paused', 'n8-pause'], ['shop', 'n9-shop'], ['journal', 'n10-journal']]) { await p.ev(`__sor.store.patch({ phase: 'playing', overlay: '${o}' })`); await snap(n, 500); }
+    console.log('fail', await goto_(1, 'idle', 'false')); await snap('n11-failed', 600);
+    console.log('menu'); await p.ev(`__sor.store.patch({ overlay: 'none', phase: 'menu' })`); await snap('n7-menu', 700); await p.ev(`__sor.store.patch({ phase: 'playing' })`); await sleep(600);
+    // Nothing on the HUD may reach the top row of houses, on any phone shape.
+    for (const [w, h] of [[320, 568], [360, 640], [390, 844], [412, 915]]) {
+      await p.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 2, mobile: true });
+      await p.ev(`__sor.store.patch({ maxHearts: 5, hearts: 4, tips: 12345, combo: 61, drivewaysCleared: 23, drivewaysTotal: 24, overlay: 'none' })`); await sleep(350);
+      const r = await p.ev(`(() => { const g = document.querySelector('[data-hud]'), b = g.getBoundingClientRect(); const c = [...g.children].map((e) => e.getBoundingClientRect()); return { bottom: b.bottom, fits: g.scrollWidth <= g.clientWidth && [...g.children].every((e) => e.scrollWidth <= e.clientWidth + 1) }; })()`);
+      const k = w / 720, houses = (Math.max(0, (h / k - 1280) / 2) + 187) * k;
+      check(`HUD fits and clears the houses at ${w}x${h}`, r.fits && r.bottom <= houses, `${JSON.stringify(r)} houses start at ${houses.toFixed(0)}`);
+    }
+    await snap('n12-hud-full', 100);
   }
+  if (mode === 'sim') check('never more than one callout on the street', (await p.ev('window.__maxCallouts')) === 1);
   check('no console errors', p.errors.length === 0, p.errors.slice(0, 3).join(' // ').slice(0, 600));
 } catch (e) {
   failed++;

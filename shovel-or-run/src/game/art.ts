@@ -3,11 +3,9 @@
  * Graphics so the game ships with zero image assets. All geometry is in
  * design units (see stage.ts); anchors are centred unless noted.
  */
-import { Container, Graphics, Text } from 'pixi.js';
+import { Container, Graphics } from 'pixi.js';
 
 export const GAME_FONT = '"Fredoka Variable", "Fredoka", "Nunito Variable", ui-rounded, system-ui, sans-serif';
-export const EMOJI_FONT =
-    '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Fredoka Variable", sans-serif';
 
 export const INK = 0x17223b;
 export const INK_SOFT = 0x3b4a6b;
@@ -310,7 +308,6 @@ export interface MimicArt {
     root: Container;
     body: Graphics;
     face: Graphics;
-    bubble: Container;
 }
 
 export function makeMimic(): MimicArt {
@@ -327,25 +324,7 @@ export function makeMimic(): MimicArt {
     const face = new Graphics();
     root.addChild(face);
 
-    // speech bubble: "just snow here!"
-    const bubble = new Container();
-    const bg = new Graphics();
-    bg.roundRect(-63, -30, 126, 30, 15).fill({ color: 0xffffff, alpha: 0.96 });
-    bg.roundRect(-63, -30, 126, 30, 15).stroke({ width: 2.5, color: INK, alpha: 0.85 });
-    bg.poly([-8, -1, 8, -1, 0, 10]).fill(0xffffff);
-    bubble.addChild(bg);
-    const label = new Text({
-        text: 'just snow here!',
-        style: { fontFamily: GAME_FONT, fontSize: 16, fontWeight: '700', fill: INK },
-    });
-    label.anchor.set(0.5);
-    label.y = -15;
-    bubble.addChild(label);
-    bubble.position.set(0, -60);
-    bubble.visible = false;
-    root.addChild(bubble);
-
-    return { root, body, face, bubble };
+    return { root, body, face };
 }
 
 export function drawMimicFace(g: Graphics, mode: MimicFace): void {

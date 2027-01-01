@@ -29,21 +29,22 @@ import {
     getDw,
     getJob,
     itemById,
+    multiplier,
     previousDay,
     shuffledJob,
     tuning,
     type DwRect,
     type JobDef,
 } from './content.ts';
-import { store, pushToast, setOverlay, closeOverlay, type HitReason, type JobResult, type Toast } from '../state/store.ts';
+import { store, setOverlay, closeOverlay, type HitReason, type JobResult } from '../state/store.ts';
 import { setSceneHandle } from './bridge.ts';
 import { sfx } from './audio.ts';
+import { iconSvg } from './icons.ts';
 import { writeSave, type SaveData } from './save.ts';
 import { track, funnel, submitScore } from './telemetry.ts';
 import { buzz, today } from './host.ts';
 import {
     CAR_COLORS,
-    EMOJI_FONT,
     GAME_FONT,
     INK,
     MINT,
@@ -71,7 +72,6 @@ export interface Scene {
 
 type Tuning = ReturnType<typeof tuning>;
 type MimicState = 'hidden' | 'waking' | 'chasing' | 'cooling' | 'gone';
-type ToastKind = Toast['kind'];
 type RunPhase = 'intro' | 'playing' | 'clearing' | 'done';
 type HazardKind = 'mimic' | 'sinkhole' | 'portal';
 
@@ -140,10 +140,6 @@ function easeOutBack(t: number): number {
 }
 
 /** Combo → tip multiplier: 2x at 5, 3x at 15, 4x at 35, 5x at 60. Top tips need an unbroken street. */
-function multiplier(combo: number): number {
-    return combo >= 60 ? 5 : combo >= 35 ? 4 : combo >= 15 ? 3 : combo >= 5 ? 2 : 1;
-}
-
 function multColor(mult: number): number {
     if (mult <= 1) return 0xffffff;
     if (mult === 2) return MINT;
@@ -199,6 +195,7 @@ interface Mimic {
 
 /** A house that woke up when its driveway was cleared. */
 interface BigHouse {
+    pips: Graphics;
     art: HouseMimicArt;
     index: number;
     homeX: number;
@@ -260,19 +257,13 @@ interface Particle {
     active: boolean;
 }
 
-interface Float {
+interface Callout {
     node: Text;
-    x: number;
     y: number;
     age: number;
     ttl: number;
-}
-
-interface ToastMsg {
-    emoji: string;
-    text: string;
-    sub: string | undefined;
-    kind: ToastKind;
+    /** higher outranks lower while on screen */
+    rank: number;
 }
 
 /* ------------------------------------------------------------------ */
@@ -303,7 +294,6 @@ export function createGameScene(app: Application, stage: Stage): Scene {
     const playerLayer = new Container();
     const partLayer = new Container();
     const floatLayer = new Container();
-    const bannerLayer = new Container();
     world.addChild(
         groundLayer,
         jobLayer,
@@ -318,8 +308,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         playerLayer,
         partLayer,
         flakeLayer,
-        floatLayer,
-        bannerLayer
+        floatLayer
     );
 
     /* ---------------- persistent art ---------------- */
@@ -407,15 +396,11 @@ export function createGameScene(app: Application, stage: Stage): Scene {
     let portals: Portal[] = [];
     let balls: Snowball[] = [];
     let cars: Car[] = [];
-    const floats: Float[] = [];
+    let callout: Callout | null = null;
 
     let foundRun: string[] = [];
     let newRun: string[] = [];
 
-    let bannerC: Container | null = null;
-    let bannerT = 0;
-    const toastQueue: ToastMsg[] = [];
-    let toastGap = 0;
 
     /* ---------------- static world ---------------- */
     buildStaticWorld();
@@ -589,9 +574,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         zoom = 0;
         applyResize();
         clearContainer(floatLayer);
-        clearContainer(bannerLayer);
-        floats.length = 0;
-        bannerC = null;
+        callout = null;
         dwStates = new Map();
         cells = [];
         mimics = [];
@@ -601,8 +584,6 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         cars = [];
         foundRun = [];
         newRun = [];
-        toastQueue.length = 0;
-        toastGap = 0;
         ptrActive = false;
         ptrId = -1;
         keys.clear();
@@ -654,13 +635,11 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         playerArt.root.alpha = 1;
         comboBar.visible = false;
 
-        showBanner();
+        say(WORLD_W / 2, 655, job.name, 0xffffff, 52, 0, 1.4);
 
         store.patch({
             jobId: id,
             jobName: job.name,
-            jobTagline: job.tagline,
-            hint: job.hint,
             runSeq: store.get().runSeq + 1,
             timeLeft: lastSec,
             drivewaysCleared: 0,
@@ -670,8 +649,6 @@ export function createGameScene(app: Application, stage: Stage): Scene {
             tips: 0,
             combo: 0,
             foundThisRun: 0,
-            newItem: null,
-            toast: null,
         });
         track('job_started', { job: id, name: job.name });
     }
@@ -773,81 +750,12 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         sfx.portal();
         buzz('medium');
         shake = 0.2;
-        floatText(360, 600, last && wave > 1 ? 'ONE LAST SNOWFALL!' : 'IT SNOWED AGAIN!', 0x9fe7ff, 44);
-        emitToast(
-            '🌨️',
-            'Fresh snow. Fresh surprises.',
-            `${healed ? 'Quick cocoa: +1 heart. ' : ''}${last ? 'Last layer!' : 'Clear it all again!'}`,
-            'info'
-        );
-    }
-
-    function showBanner(): void {
-        const c = new Container();
-        const bg = new Graphics();
-        bg.roundRect(-232, -54, 464, 108, 28).fill({ color: INK, alpha: 0.9 });
-        bg.roundRect(-232, -54, 464, 108, 28).stroke({ width: 3, color: 0xffb23e, alpha: 0.85 });
-        c.addChild(bg);
-        const top = new Text({
-            text: job.dayKey ? "TODAY'S MYSTERY STREET" : `JOB ${job.id} OF ${JOBS.length}`,
-            style: { fontFamily: GAME_FONT, fontSize: 17, fontWeight: '700', letterSpacing: 3, fill: 0xffb23e },
-        });
-        top.anchor.set(0.5);
-        top.y = -30;
-        c.addChild(top);
-        const name = new Text({
-            text: job.name,
-            style: { fontFamily: GAME_FONT, fontSize: 36, fontWeight: '700', fill: 0xffffff },
-        });
-        name.anchor.set(0.5);
-        name.y = 2;
-        if (name.width > 410) name.scale.set(410 / name.width);
-        c.addChild(name);
-        const tag = new Text({
-            text: job.tagline,
-            style: { fontFamily: GAME_FONT, fontSize: 16, fontWeight: '500', fill: 0xcfe2f4 },
-        });
-        tag.anchor.set(0.5);
-        tag.y = 35;
-        if (tag.width > 410) tag.scale.set(410 / tag.width);
-        c.addChild(tag);
-        c.position.set(WORLD_W / 2, 640);
-        c.alpha = 0;
-        bannerLayer.addChild(c);
-        bannerC = c;
-        bannerT = 0;
+        say(WORLD_W / 2, 655, 'More snow!', 0x9fe7ff, 54, 3, 1.1);
     }
 
     /* ================================================================ */
-    /* Feedback: toasts, particles, floating text                         */
+    /* Feedback: particles and callouts                                  */
     /* ================================================================ */
-
-    function emitToast(emoji: string, text: string, sub: string | undefined, kind: ToastKind): void {
-        if (toastQueue.length >= 5) toastQueue.shift();
-        toastQueue.push({ emoji, text, sub, kind });
-    }
-
-    function updateToasts(dt: number): void {
-        if (toastGap > 0) toastGap -= dt;
-        if (toastQueue.length > 0 && toastGap <= 0) {
-            const n = toastQueue.shift();
-            if (n) pushToast(n.emoji, n.text, n.sub, n.kind);
-            toastGap = 1.05;
-        }
-    }
-
-    function updateBanner(dt: number): void {
-        if (!bannerC) return;
-        bannerT += dt;
-        const k = Math.min(1, bannerT / 0.25);
-        bannerC.alpha = bannerT < 1.0 ? k : Math.max(0, 1 - (bannerT - 1.0) / 0.35);
-        const s = 0.86 + 0.14 * easeOutBack(k);
-        bannerC.scale.set(s);
-        if (bannerT > 1.36) {
-            bannerC.destroy({ children: true });
-            bannerC = null;
-        }
-    }
 
     function burst(x: number, y: number, n: number, color: number, speed: number, size: number, ttl: number, alphaMul = 1): void {
         for (let i = 0; i < n; i++) {
@@ -894,22 +802,29 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         p.active = true;
     }
 
-    function floatText(x: number, y: number, str: string, color: number, size = 24): void {
-        if (floats.length > 28) return;
-        const t = new Text({
+    /**
+     * The ONLY in-world text. One slot, so words can never pile up: a more
+     * important callout replaces the current one, a lesser one is dropped.
+     */
+    function say(x: number, y: number, str: string, color: number, size: number, rank: number, ttl = 0.85): void {
+        if (callout && callout.rank > rank) return;
+        callout?.node.destroy();
+        const node = new Text({
             text: str,
             style: {
                 fontFamily: GAME_FONT,
                 fontSize: size,
                 fontWeight: '700',
                 fill: color,
-                stroke: { color: INK, width: Math.max(4, size * 0.2), join: 'round' },
+                stroke: { color: INK, width: Math.max(5, size * 0.22), join: 'round' },
             },
         });
-        t.anchor.set(0.5);
-        t.position.set(x, y);
-        floatLayer.addChild(t);
-        floats.push({ node: t, x, y, age: 0, ttl: 0.85 });
+        node.anchor.set(0.5);
+        const half = node.width / 2 + 12;
+        const at = clamp(x, half, WORLD_W - half);
+        node.position.set(at, Math.max(150, y));
+        floatLayer.addChild(node);
+        callout = { node, y: node.y, age: 0, ttl, rank };
     }
 
     function updateFx(dt: number): void {
@@ -931,17 +846,15 @@ export function createGameScene(app: Application, stage: Stage): Scene {
             p.g.alpha = p.baseAlpha * Math.min(1, k * 1.6);
             p.g.scale.set(p.size * (0.35 + 0.65 * k));
         }
-        for (let i = floats.length - 1; i >= 0; i--) {
-            const f = floats[i];
-            f.age += dt;
-            const k = f.age / f.ttl;
-            f.node.y = f.y - (1 - (1 - k) * (1 - k)) * 52;
-            f.node.alpha = k < 0.65 ? 1 : Math.max(0, 1 - (k - 0.65) / 0.35);
-            const s = k < 0.15 ? 0.72 + (k / 0.15) * 0.4 : 1.12 - Math.min(0.12, (k - 0.15) * 0.5);
-            f.node.scale.set(s);
+        if (callout) {
+            callout.age += dt;
+            const k = callout.age / callout.ttl;
+            callout.node.y = callout.y - (1 - (1 - k) * (1 - k)) * 18;
+            callout.node.alpha = k < 0.75 ? 1 : Math.max(0, 1 - (k - 0.75) / 0.25);
+            callout.node.scale.set(k < 0.15 ? 0.7 + (k / 0.15) * 0.4 : Math.max(1, 1.1 - (k - 0.15)));
             if (k >= 1) {
-                f.node.destroy();
-                floats.splice(i, 1);
+                callout.node.destroy();
+                callout = null;
             }
         }
         for (const c of cells) {
@@ -980,15 +893,9 @@ export function createGameScene(app: Application, stage: Stage): Scene {
     /* ================================================================ */
 
     function spawnPickup(x: number, y: number, itemId: string): void {
-        const def = itemById(itemId);
         const c = new Container();
-        const glow = new Graphics();
-        glow.circle(0, 0, 23).fill({ color: 0xfff3c4, alpha: 0.95 });
-        glow.circle(0, 0, 23).stroke({ width: 3, color: 0xffb23e });
-        c.addChild(glow);
-        const em = new Text({ text: def.emoji, style: { fontFamily: EMOJI_FONT, fontSize: 30 } });
-        em.anchor.set(0.5);
-        c.addChild(em);
+        c.addChild(new Graphics().svg(iconSvg(itemId)));
+        c.pivot.set(24, 24);
         c.position.set(x, y);
         c.scale.set(0.2);
         pickupLayer.addChild(c);
@@ -1006,16 +913,15 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         if (isNew) {
             const nextSave: SaveData = { ...save, found: [...save.found, itemId] };
             writeSave(nextSave);
-            store.patch({ save: nextSave, newItem: { id: def.id, emoji: def.emoji, name: def.name, blurb: def.blurb } });
+            store.patch({ save: nextSave });
+            say(player.x, player.y - 62, def.name, 0xffffff, 30, 1);
             sfx.newItem();
             if (!newRun.includes(itemId)) newRun.push(itemId);
             track('item_found', { id: itemId, first: 1, job: job.id });
             if (nextSave.found.length === 1) funnel(3, 'first_weird_thing_found', 3);
         } else {
             sfx.pickup();
-            emitToast(def.emoji, `${def.name} (again)`, `+${gain} tips`, 'info');
         }
-        floatText(player.x, player.y - 56, `+${gain}`, 0xffe08a, 24);
         patchRun();
     }
 
@@ -1025,18 +931,18 @@ export function createGameScene(app: Application, stage: Stage): Scene {
             p.t += dt;
             if (p.phase === 0) {
                 const k = Math.min(1, p.t / 0.38);
-                p.c.y = p.y - Math.sin(k * Math.PI) * 26;
-                p.c.scale.set(Math.min(1.2, 0.2 + easeOutBack(k)));
+                p.c.y = p.y - easeOutBack(k) * 44;
+                p.c.scale.set(Math.min(1.5, 0.2 + 1.2 * easeOutBack(k)));
                 if (k >= 1) {
                     p.phase = 1;
                     p.t = 0;
                 }
             } else {
-                const k = Math.min(1, p.t / 0.3);
+                const k = clamp((p.t - 0.35) / 0.25, 0, 1); // hangs a beat so you see what it is
                 const ek = k * k;
                 p.c.x = p.x + (player.x - p.x) * ek;
-                p.c.y = p.y + (player.y - 12 - p.y) * ek;
-                p.c.scale.set(1.15 - 0.8 * ek);
+                p.c.y = p.y - 44 + (player.y + 32 - p.y) * ek;
+                p.c.scale.set(1.4 - 1 * ek);
                 if (k >= 1) {
                     collectItem(p.itemId);
                     p.c.destroy({ children: true });
@@ -1080,7 +986,6 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         portalCd = Math.max(portalCd, 1.2);
         burst(dest.x, dest.y, 12, 0xa78bfa, 200, 6, 0.5);
         burst(dest.x, dest.y, 6, 0x22d3ee, 160, 5, 0.45);
-        floatText(dest.x, dest.y - 44, 'WARP!', 0xc4b5fd, 26);
     }
 
     function openPortal(c: CellState): void {
@@ -1099,7 +1004,6 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         burst(c.x, c.y, 14, 0xa78bfa, 200, 6, 0.6);
         burst(c.x, c.y, 8, 0x22d3ee, 160, 5, 0.55);
         sfx.portal();
-        floatText(c.x, c.y - 36, 'PORTAL!', 0xc4b5fd, 28);
         portalCd = 0.8;
         teleportPlayer(c.dw.rect.key);
     }
@@ -1125,20 +1029,16 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         shake = 0.28;
         ptrActive = false;
         comboBar.visible = false;
-        floatText(c.x, c.y - 36, 'SINKHOLE!', 0x8fe3ff, 28);
-        emitToast('🕳️', 'Sinkhole!', 'Down you go. Combo lost, dignity intact.', 'warn');
     }
 
     function wakeMimic(m: Mimic): void {
         m.state = 'waking';
         m.t = 0.5;
         m.hitCd = 0.6;
-        m.art.bubble.visible = false;
         drawMimicFace(m.art.face, 'awake');
         sfx.wake();
         shake = 0.2;
-        floatText(m.x, m.y - 50, '!', 0xffb23e, 42);
-        emitToast('😱', 'That snow pile has TEETH!', 'Run — or BONK it with your shovel!', 'warn');
+        say(m.x, m.y - 56, job.gentle ? 'Bonk it!' : '!', 0xffb23e, job.gentle ? 36 : 46, 1);
         if (m.cell && !m.cell.cleared) clearCell(m.cell, tuning(store.get().save.upgrades));
     }
 
@@ -1157,8 +1057,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         buzz('heavy');
         slowT = 0.1;
         shake = 0.3;
-        floatText(m.x, m.y - 34, `BONK! +${gain}`, 0xffe08a, 30);
-        emitToast('🪏', 'BONK! Mimic busted.', `+${gain} tips`, 'bonk');
+        say(m.x, m.y - 50, 'Bonk!', 0xffe08a, 36, 2);
         patchRun();
     }
 
@@ -1178,6 +1077,9 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         art.root.position.set(x, y);
         art.feet.visible = false;
         bigLayer.addChild(art.root);
+        const pips = new Graphics();
+        pips.y = 92;
+        art.root.addChild(pips);
         staticHouses[index].visible = false;
         // the bare patch it leaves behind
         const patch = new Graphics();
@@ -1185,22 +1087,27 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         patch.roundRect(r.x + 12, r.y + 24, r.w - 24, r.h - 34, 10).fill(0x9aacbd);
         jobLayer.addChild(patch);
         big = {
-            art, index, homeX: x, homeY: y, x, y,
+            art, pips, index, homeX: x, homeY: y, x, y,
             state: 'rumble', t: 1.25, stamina: job.gentle ? 7.5 : 9.5, hp: 3, hitCd: 0, hop: 0,
         };
+        drawPips(big);
         houseOutcome = 'chased';
         zoomX = x;
         zoomY = y;
-        // Clear the stage: nothing may cover this.
-        toastQueue.length = 0;
-        store.patch({ toast: null, newItem: null });
         slowT = 0.35;
         shake = 0.3;
         sfx.roar();
         buzz('heavy');
-        floatText(x < 360 ? 200 : 520, y + 118, 'THE HOUSE IS AWAKE!', 0xff8a5c, 34);
-        emitToast('🏠', 'That was NOT a house!', 'RUN! Or BONK it three times.', 'warn');
+        say(WORLD_W / 2, y, 'Run!', 0xff8a5c, 58, 3, 1.3);
         track('house_awake', { job: job.id });
+    }
+
+    /** Bonks left, as dots under it. */
+    function drawPips(b: BigHouse): void {
+        b.pips.clear();
+        for (let i = 0; i < 3; i++) {
+            b.pips.circle((i - 1) * 22, 0, 8).fill(i < b.hp ? 0xff5c6c : 0xffffff).stroke({ width: 3, color: INK });
+        }
     }
 
     /** The house is done with you: let the job wrap up if the street is clear. */
@@ -1208,6 +1115,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         if (!big) return;
         big.state = state;
         big.t = t;
+        big.pips.visible = false;
         drawHouseFace(big.art.face, state === 'dizzy' ? 'dizzy' : 'sleepy');
         checkStreet();
     }
@@ -1233,12 +1141,12 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         buzz(win ? 'success' : 'heavy');
         slowT = win ? 0.4 : 0.12;
         shake = 0.34;
-        floatText(b.x, b.y - 80, win ? `HOUSE BONKED! +${gain}` : `BONK! ${b.hp} to go`, 0xffe08a, win ? 38 : 32);
+        say(b.x, b.y - 104, 'Bonk!', 0xffe08a, win ? 60 : 42, 3);
+        drawPips(b);
         patchRun();
         if (win) {
             houseOutcome = 'bonked';
             spawnPickup(clamp(b.x, 60, WORLD_W - 60), b.y + 40, 'doorbell');
-            emitToast('🏆', 'You beat up a HOUSE!', `+${gain} tips. The neighbours saw nothing.`, 'bonk');
             track('house_bonked', { job: job.id });
             settleHouse('dizzy', 0.9);
         } else {
@@ -1291,14 +1199,12 @@ export function createGameScene(app: Application, stage: Stage): Scene {
             }
             if (Math.abs(dx) < 72 && Math.abs(dy) < 66 && hurt('house', b.x, b.y)) {
                 sfx.chomp();
-                emitToast('🏠', 'Flattened by a house!', 'It hops. Keep moving, or face it and BONK.', 'warn');
                 b.state = 'stun';
                 b.t = 1.3;
             } else if (b.stamina <= 0) {
                 tips += 60;
                 patchRun();
-                floatText(b.x, b.y - 84, 'OUTRUN! +60', MINT, 32);
-                emitToast('😮‍💨', 'You outran a house.', '+60 tips. It is going home to sulk.', 'combo');
+                say(b.x, b.y - 104, 'Escaped!', MINT, 42, 3);
                 settleHouse('home', 0);
             }
         } else if (b.state === 'stun' || b.state === 'dizzy') {
@@ -1361,7 +1267,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         player.y = h.y;
         ptrActive = false;
         shake = 0.32;
-        floatText(player.x, player.y - 52, 'OUCH!', 0xff6b6b, 28);
+        say(player.x, player.y - 58, 'Ouch!', 0xff6b6b, 34, 2);
         burst(player.x, player.y, 8, 0xff9aa2, 170, 5, 0.45);
         store.patch({ hearts, combo: 0 });
         track('player_hurt', { reason, job: job.id });
@@ -1420,12 +1326,9 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         burst(c.x, c.y, 3, 0xffffff, 130, 5, 0.42);
         spray(c.x, c.y);
         sfx.crunch(combo);
-        if (gain > 5) {
-            floatText(c.x + (Math.random() - 0.5) * 12, c.y - 12, `+${gain}`, mult >= 3 ? 0xffd76a : 0xffffff, 19);
-        }
         if (mult > multiplier(combo - 1)) {
             sfx.comboUp(combo);
-            floatText(player.x, player.y - 66, `${mult}x TIPS!`, multColor(mult), 34);
+            say(player.x, player.y - 62, `x${mult}`, multColor(mult), 42, 1);
         }
         patchRun();
 
@@ -1461,9 +1364,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         burst(cx, cy, 8, 0xffffff, 160, 5, 0.55);
         sfx.drivewayDone();
         buzz('light');
-        floatText(cx, cy - 44, `CLEARED! +${bonus}`, MINT, 26);
         if (clearedCount === job.houseAt) wakeHouse(dw);
-        else emitToast('🏡', 'Driveway cleared!', `+${bonus} tip bonus`, 'combo');
 
         checkStreet();
     }
@@ -1481,7 +1382,6 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         ptrActive = false;
         burst(360, 620, 40, 0xffffff, 330, 8, 0.95);
         burst(360, 620, 20, 0xffb23e, 290, 7, 0.9);
-        floatText(360, 560, 'STREET CLEARED!', 0xffb23e, 46);
     }
 
     /* ================================================================ */
@@ -1537,7 +1437,6 @@ export function createGameScene(app: Application, stage: Stage): Scene {
         const result: JobResult = {
             jobId: job.id,
             jobName: job.name,
-            tagline: job.tagline,
             success,
             reason,
             tips,
@@ -1674,7 +1573,6 @@ export function createGameScene(app: Application, stage: Stage): Scene {
             if (m.state === 'gone') continue;
             if (m.state === 'hidden') {
                 const d = Math.hypot(player.x - m.x, player.y - m.y);
-                m.art.bubble.visible = active && d < 190 && sinkT <= 0;
                 m.root.rotation = 0;
                 m.root.scale.set(1 + Math.sin(clock * 2.2 + m.wob) * 0.025, 1 - Math.sin(clock * 2.2 + m.wob) * 0.02);
             } else if (m.state === 'waking') {
@@ -1702,7 +1600,6 @@ export function createGameScene(app: Application, stage: Stage): Scene {
                 m.root.position.set(m.x, m.y);
                 m.wob += dt * 14;
                 m.root.rotation = Math.sin(m.wob) * 0.14;
-                m.art.bubble.visible = false;
                 if (d < 30 + PLAYER_R && sinkT <= 0 && m.hitCd <= 0) {
                     if (hurt('chomp', m.x, m.y)) {
                         sfx.chomp();
@@ -1711,7 +1608,6 @@ export function createGameScene(app: Application, stage: Stage): Scene {
                         m.root.rotation = 0;
                         m.root.scale.set(1.06, 0.9);
                         drawMimicFace(m.art.face, 'hidden');
-                        emitToast('😬', 'CHOMP! Shake it off.', 'That snow pile was a mimic.', 'warn');
                     }
                 }
                 if (m.state === 'chasing' && (m.t <= 0 || d > 420)) {
@@ -1767,7 +1663,6 @@ export function createGameScene(app: Application, stage: Stage): Scene {
             if (dx * dx + dy * dy < 44 * 44 && sinkT <= 0) {
                 if (hurt('ball', b.x, b.y)) {
                     sfx.snowHit();
-                    emitToast('⛄', 'Snowballed!', 'Watch the road — those things roll fast.', 'warn');
                     burst(b.x, b.y, 14, 0xffffff, 220, 6, 0.5);
                     b.root.destroy({ children: true });
                     balls.splice(i, 1);
@@ -1805,7 +1700,6 @@ export function createGameScene(app: Application, stage: Stage): Scene {
                     sfx.bonk();
                     player.x = clamp(player.x + (player.x < c.x ? -58 : 58), X_MIN, X_MAX);
                     shake = 0.4;
-                    emitToast('🚗', 'Honk honk!', 'Cars do not brake for shovels.', 'warn');
                 }
             }
             if (c.y < -140 || c.y > WORLD_H + 140) {
@@ -1841,8 +1735,6 @@ export function createGameScene(app: Application, stage: Stage): Scene {
             store.patch({ hearts, maxHearts });
         }
 
-        updateBanner(dt);
-        updateToasts(dt);
 
         if (runPhase === 'intro') {
             introT -= dt;
@@ -1914,7 +1806,6 @@ export function createGameScene(app: Application, stage: Stage): Scene {
                 invuln = 1.3;
                 sfx.popOut();
                 burst(player.x, player.y, 10, 0xffffff, 150, 5, 0.45);
-                floatText(player.x, player.y - 48, 'PHEW!', 0x9fe7ff, 24);
             }
         } else if (active) {
             movePlayer(dt, t);
@@ -2101,6 +1992,7 @@ export function createGameScene(app: Application, stage: Stage): Scene {
                 mimics: mimics.map((m) => ({ x: m.x, y: m.y, state: m.state })),
                 house: big && { x: big.x, y: big.y, state: big.state, hp: big.hp },
                 houseAt: job.houseAt,
+                callouts: floatLayer.children.length,
                 layout: JSON.stringify(job.waves),
             }),
         };

@@ -20,7 +20,6 @@ export type Overlay = 'none' | 'paused' | 'complete' | 'failed' | 'journal' | 's
 export interface JobResult {
     jobId: number;
     jobName: string;
-    tagline: string;
     success: boolean;
     reason: 'clear' | 'time' | 'hearts';
     /** tips earned while shovelling (cells, combos, driveways, items, bonks) */
@@ -52,21 +51,6 @@ export interface JobResult {
 
 export type HitReason = 'chomp' | 'ball' | 'car' | 'house';
 
-export interface Toast {
-    id: number;
-    emoji: string;
-    text: string;
-    sub?: string;
-    kind: 'item' | 'info' | 'warn' | 'combo' | 'bonk';
-}
-
-export interface NewItemCard {
-    id: string;
-    emoji: string;
-    name: string;
-    blurb: string;
-}
-
 export interface AppState {
     /** 'loading' → 'menu' ⇄ 'playing' (boot goes straight to 'playing') */
     phase: Phase;
@@ -84,8 +68,6 @@ export interface AppState {
     /* ---- run state (mirrored by the scene on discrete events) ---- */
     jobId: number;
     jobName: string;
-    jobTagline: string;
-    hint: string;
     timeLeft: number;
     drivewaysCleared: number;
     drivewaysTotal: number;
@@ -94,8 +76,6 @@ export interface AppState {
     maxHearts: number;
     tips: number;
     foundThisRun: number;
-    toast: Toast | null;
-    newItem: NewItemCard | null;
     result: JobResult | null;
     /** bumped once a daily score submission settles, so the board refetches */
     boardSeq: number;
@@ -115,8 +95,6 @@ let state: AppState = {
     runSeq: 0,
     jobId: 1,
     jobName: '',
-    jobTagline: '',
-    hint: '',
     timeLeft: 0,
     drivewaysCleared: 0,
     drivewaysTotal: 0,
@@ -125,14 +103,10 @@ let state: AppState = {
     maxHearts: 3,
     tips: 0,
     foundThisRun: 0,
-    toast: null,
-    newItem: null,
     result: null,
     boardSeq: 0,
     save: null as unknown as SaveData,
 };
-
-let toastSeq = 0;
 
 export const store = {
     /** Read the current state (from game code; in React use useStore). */
@@ -160,7 +134,7 @@ export function useStore<T = AppState>(
 }
 
 /* ------------------------------------------------------------------ */
-/* Overlays + toasts (discrete UI events)                              */
+/* Overlays                                                            */
 /* ------------------------------------------------------------------ */
 
 export function setOverlay(o: Overlay): void {
@@ -178,15 +152,6 @@ export function closeOverlay(): void {
     store.patch({ overlay: back, overlayReturn: 'none' });
 }
 
-export function dismissNewItem(): void {
-    if (state.newItem) store.patch({ newItem: null });
-}
-
-export function pushToast(emoji: string, text: string, sub: string | undefined, kind: Toast['kind']): void {
-    toastSeq += 1;
-    store.patch({ toast: { id: toastSeq, emoji, text, sub, kind } });
-}
-
 /* ------------------------------------------------------------------ */
 /* Persistence-backed actions                                          */
 /* ------------------------------------------------------------------ */
@@ -202,7 +167,7 @@ export function playJob(jobId: number): void {
     if (jobId !== DAILY_ID && s.save.currentJob !== jobId) {
         commitSave({ ...s.save, currentJob: jobId });
     }
-    store.patch({ jobId, result: null, overlay: 'none', overlayReturn: 'none', newItem: null, toast: null });
+    store.patch({ jobId, result: null, overlay: 'none', overlayReturn: 'none' });
     if (s.phase === 'playing') {
         sceneHandle()?.startJob(jobId);
     } else {
@@ -212,7 +177,7 @@ export function playJob(jobId: number): void {
 }
 
 export function goMenu(): void {
-    store.patch({ phase: 'menu', overlay: 'none', overlayReturn: 'none', result: null, newItem: null, toast: null });
+    store.patch({ phase: 'menu', overlay: 'none', overlayReturn: 'none', result: null });
 }
 
 export function toggleSound(): void {

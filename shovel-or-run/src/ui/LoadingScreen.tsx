@@ -6,13 +6,14 @@
  * game palette, so the hand-off from the RUN app into the game feels seamless.
  */
 import { useStore } from '../state/store.ts';
+import Icon from './Icon.tsx';
 
 export default function LoadingScreen() {
     const progress = useStore((s) => s.loadProgress);
     const pct = Math.round(progress * 100);
     return (
         <div className="flex h-full flex-col items-center justify-center gap-5 bg-run-canvas px-10 font-sans">
-            <div className="text-5xl leading-none">🪏</div>
+            <Icon name="scoop" className="h-16 w-16" />
             <h1 className="text-center font-display text-3xl font-bold tracking-tight text-run-text">Shovel or Run!</h1>
             <div
                 className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-run-track"
@@ -26,7 +27,6 @@ export default function LoadingScreen() {
                     style={{ width: `${pct}%` }}
                 />
             </div>
-            <p className="text-[1.1rem] font-medium tabular-nums text-run-muted">Warming up the shovel… {pct}%</p>
         </div>
     );
 }

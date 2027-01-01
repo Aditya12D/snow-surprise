@@ -82,27 +82,26 @@ export function cellRect(dw: DwRect, idx: number): { x: number; y: number; w: nu
 
 export interface ItemDef {
     id: string;
-    emoji: string;
     name: string;
     blurb: string;
 }
 
 export const ITEMS: ItemDef[] = [
-    { id: 'duck', emoji: '🦆', name: 'Rubber Duck', blurb: 'Squeaks in a blizzard. Demands cocoa.' },
-    { id: 'sock', emoji: '🧦', name: 'Lost Sock', blurb: "The dryer's final victim." },
-    { id: 'tuba', emoji: '🎺', name: 'Buried Tuba', blurb: "Someone's been practicing under the snow." },
-    { id: 'clock', emoji: '⏰', name: 'Alarm Clock', blurb: 'Still set for 6:00 AM. Pure evil.' },
-    { id: 'frog', emoji: '🐸', name: 'Frozen Frog', blurb: "Ribbit. (It's fine. Probably.)" },
-    { id: 'ice', emoji: '🧊', name: 'Mystery Ice Cube', blurb: 'Contains one (1) prehistoric mosquito.' },
-    { id: 'ufo', emoji: '🛸', name: 'Tiny UFO', blurb: 'Double-parked since 1947.' },
-    { id: 'hat', emoji: '🎩', name: 'Fancy Hat', blurb: 'The snow has taste.' },
-    { id: 'cheese', emoji: '🧀', name: 'Cheese Wheel', blurb: 'Aged under a drift. Extra frosty.' },
-    { id: 'bone', emoji: '🦴', name: 'Dino Bone', blurb: "Grandpa's 'definitely a rock'. It wasn't." },
-    { id: 'handheld', emoji: '🎮', name: 'Frozen Handheld', blurb: 'High score: SNOW. Save file: icicle.' },
-    { id: 'disco', emoji: '🪩', name: 'Disco Ball', blurb: "The cul-de-sac's hottest secret." },
-    { id: 'teddy', emoji: '🧸', name: 'Snow Teddy', blurb: 'Lost, cold, and judging you a little.' },
-    { id: 'cake', emoji: '🎂', name: 'Birthday Cake', blurb: 'Nobody knows whose. Everyone wants a slice.' },
-    { id: 'doorbell', emoji: '🔔', name: 'Angry Doorbell', blurb: 'Dropped by a house. It rings YOU.' },
+    { id: 'duck', name: 'Rubber Duck', blurb: 'Still squeaks.' },
+    { id: 'sock', name: 'Lost Sock', blurb: 'Left foot only.' },
+    { id: 'tuba', name: 'Buried Tuba', blurb: 'Full of snow.' },
+    { id: 'clock', name: 'Alarm Clock', blurb: 'Set for 6 AM.' },
+    { id: 'frog', name: 'Frozen Frog', blurb: 'Thawed out fine.' },
+    { id: 'ice', name: 'Mystery Ice Cube', blurb: 'Something is inside.' },
+    { id: 'ufo', name: 'Tiny UFO', blurb: 'Double-parked.' },
+    { id: 'hat', name: 'Fancy Hat', blurb: 'Too small for a snowman.' },
+    { id: 'cheese', name: 'Cheese Wheel', blurb: 'Aged two winters.' },
+    { id: 'bone', name: 'Dino Bone', blurb: 'The dog wants it back.' },
+    { id: 'handheld', name: 'Frozen Handheld', blurb: 'Two bars left.' },
+    { id: 'disco', name: 'Disco Ball', blurb: 'Still spins.' },
+    { id: 'teddy', name: 'Snow Teddy', blurb: 'Needs a wash.' },
+    { id: 'cake', name: 'Birthday Cake', blurb: 'The candle was lit.' },
+    { id: 'doorbell', name: 'Angry Doorbell', blurb: 'Came off a house.' },
 ];
 
 export function itemById(id: string): ItemDef {
@@ -117,44 +116,29 @@ export type UpgradeId = 'scoop' | 'boots' | 'mittens' | 'cocoa';
 
 export interface UpgradeDef {
     id: UpgradeId;
-    icon: string;
     name: string;
-    blurb: string;
-    effect: string;
     costs: number[];
 }
 
 export const UPGRADES: UpgradeDef[] = [
     {
         id: 'scoop',
-        icon: '🪏',
-        name: 'Big Scoop',
-        blurb: 'Clears a wider patch of snow with every swing.',
-        effect: '+6 shovel reach per level',
+        name: 'Wider shovel',
         costs: [1800, 6000, 16000],
     },
     {
         id: 'boots',
-        icon: '🥾',
-        name: 'Snow Boots',
-        blurb: 'Walk faster, even through deep snow.',
-        effect: '+10% walk speed per level',
+        name: 'Faster boots',
         costs: [1500, 5000, 13000],
     },
     {
         id: 'mittens',
-        icon: '🧤',
-        name: 'Cozy Mittens',
-        blurb: 'Keeps your CLEAN combo alive for longer.',
-        effect: '+0.35s combo window per level',
+        name: 'Longer combos',
         costs: [1200, 4000, 11000],
     },
     {
         id: 'cocoa',
-        icon: '☕',
-        name: 'Hot Cocoa',
-        blurb: 'Warms you up with an extra heart per level.',
-        effect: '+1 heart per level',
+        name: 'Extra heart',
         costs: [2500, 9000],
     },
 ];
@@ -196,7 +180,6 @@ export interface Wave {
 export interface JobDef {
     id: number;
     name: string;
-    tagline: string;
     time: number;
     dws: string[];
     /** One entry per snowfall: clear the street and the next one buries it again. */
@@ -204,7 +187,6 @@ export interface JobDef {
     snowballs?: { interval: number; speed: number };
     traffic: boolean;
     par: [number, number, number];
-    hint: string;
     /** After this many driveways are cleared, that driveway's HOUSE wakes up (0 = never). */
     houseAt: number;
     /** Slower, kinder mimics (first job only). */
@@ -215,7 +197,6 @@ export interface JobDef {
 
 interface JobSpec {
     name: string;
-    tagline: string;
     time: number;
     dws: string[];
     items: string[];
@@ -223,7 +204,6 @@ interface JobSpec {
     snowballs?: { interval: number; speed: number };
     traffic?: boolean;
     par: [number, number, number];
-    hint: string;
     /** Snowfalls (default 1). Surprises build up to the full `hazards` list by the last one. */
     waves?: number;
     /** Driveway of the LAST snowfall whose house wakes up. */
@@ -236,7 +216,6 @@ interface JobSpec {
 const JOB_SPECS: JobSpec[] = [
     {
         name: 'Maple Street',
-        tagline: 'A nice, normal street. Probably.',
         time: 60,
         dws: ['L0', 'R0', 'L1', 'R1'],
         items: ['duck', 'sock'],
@@ -246,57 +225,47 @@ const JOB_SPECS: JobSpec[] = [
         gentle: true,
         houseAt: 4,
         par: [700, 1200, 1800],
-        hint: 'Drag anywhere to walk — your shovel clears snow in front of you.',
     },
     {
         name: 'Birch Lane',
-        tagline: 'Did that snow pile just blink?',
         time: 55,
         dws: ['L0', 'R0', 'L1', 'R1', 'L2'],
         items: ['tuba', 'clock', 'frog'],
         hazards: ['mimic'],
         par: [800, 1300, 1950],
-        hint: 'Big lumpy mounds are suspicious. Swing twice — or get ready to run!',
     },
     {
         name: 'Cocoa Court',
         waves: 2,
-        tagline: 'Watch your step. Seriously.',
         time: 85,
         dws: ['L0', 'R0', 'L1', 'R1', 'L2', 'R2'],
         items: ['ice', 'ufo', 'hat'],
         hazards: ['mimic', 'sinkhole'],
         par: [1800, 3000, 4500],
-        hint: 'Some snow hides holes. Falling in costs your combo — not your day.',
     },
     {
         name: 'Pinewood Place',
         waves: 2,
-        tagline: 'The piles are getting organised.',
         time: 85,
         dws: ['L0', 'R0', 'R1', 'L2', 'R2', 'L3'],
         items: ['cheese', 'bone', 'handheld'],
         hazards: ['mimic', 'mimic', 'sinkhole'],
         houseAt: 3,
         par: [2000, 3500, 5200],
-        hint: 'When a mimic wakes up: run, or face it and BONK it with your shovel.',
     },
     {
         name: 'Frosty Fir Way',
         waves: 2,
-        tagline: 'Something big is rolling down the road.',
         time: 90,
         dws: ['L0', 'R0', 'L1', 'R1', 'L2', 'R2', 'L3'],
         items: ['disco', 'duck', 'teddy'],
         hazards: ['mimic', 'mimic', 'sinkhole', 'portal'],
         snowballs: { interval: 5.5, speed: 230 },
         par: [2000, 3400, 5000],
-        hint: 'Snowballs roll down the road. Portals fling you to a fresh driveway!',
     },
     {
         name: 'Snowbank Row',
         waves: 2,
-        tagline: 'Honk honk. Coming through!',
         time: 90,
         dws: ['L0', 'R0', 'L1', 'R1', 'R2', 'L3', 'R3'],
         items: ['clock', 'ufo', 'cake'],
@@ -305,12 +274,10 @@ const JOB_SPECS: JobSpec[] = [
         snowballs: { interval: 5.0, speed: 250 },
         traffic: true,
         par: [2000, 3400, 5000],
-        hint: 'Watch for cars and rolling snowballs when you cross the road.',
     },
     {
         name: 'Icicle Alley',
         waves: 3,
-        tagline: 'Every driveway has a secret.',
         time: 125,
         dws: ['L0', 'R0', 'L1', 'R1', 'L2', 'R2', 'L3', 'R3'],
         items: ['tuba', 'ice', 'hat', 'disco'],
@@ -318,12 +285,10 @@ const JOB_SPECS: JobSpec[] = [
         snowballs: { interval: 4.5, speed: 260 },
         traffic: true,
         par: [3500, 6000, 9000],
-        hint: 'Keep the combo going: chain snowy cells and fresh driveways back-to-back.',
     },
     {
         name: "Yeti's End",
         waves: 3,
-        tagline: 'The neighbours are… big. And fluffy.',
         time: 125,
         dws: ['L0', 'R0', 'L1', 'R1', 'L2', 'R2', 'L3', 'R3'],
         items: ['frog', 'cheese', 'bone', 'teddy'],
@@ -332,12 +297,10 @@ const JOB_SPECS: JobSpec[] = [
         snowballs: { interval: 4.2, speed: 270 },
         traffic: true,
         par: [3500, 6200, 9400],
-        hint: 'A whole street of secrets. Plan your route: top to bottom, house to house.',
     },
     {
         name: 'Blizzard Boulevard',
         waves: 3,
-        tagline: "The snow isn't even pretending anymore.",
         time: 120,
         dws: ['L0', 'R0', 'L1', 'R1', 'L2', 'R2', 'L3', 'R3'],
         items: ['handheld', 'ufo', 'cake', 'disco'],
@@ -345,12 +308,10 @@ const JOB_SPECS: JobSpec[] = [
         snowballs: { interval: 3.6, speed: 290 },
         traffic: true,
         par: [3600, 6200, 9400],
-        hint: 'Eight driveways, four mimics, one deadline. Shovel smart — or run fast.',
     },
     {
         name: 'North Pole Close',
         waves: 3,
-        tagline: 'The last street before the 25th. Good luck!',
         time: 120,
         dws: ['L0', 'R0', 'L1', 'R1', 'L2', 'R2', 'L3', 'R3'],
         items: ['duck', 'tuba', 'clock', 'teddy', 'hat'],
@@ -359,7 +320,6 @@ const JOB_SPECS: JobSpec[] = [
         snowballs: { interval: 3.2, speed: 310 },
         traffic: true,
         par: [3800, 6600, 10000],
-        hint: 'Festive finale! Chain your combos, bonk every mimic, find every thing.',
     },
 ];
 
@@ -407,14 +367,12 @@ function buildJob(spec: JobSpec, index: number, seed?: number): JobDef {
     return {
         id: index + 1,
         name: spec.name,
-        tagline: spec.tagline,
         time: spec.time,
         dws: spec.dws.slice(),
         waves,
         snowballs: spec.snowballs,
         traffic: !!spec.traffic,
         par: spec.par,
-        hint: spec.hint,
         houseAt: spec.houseAt ? (count - 1) * n + at : 0,
         gentle: !!spec.gentle,
         dayKey: null,
@@ -496,9 +454,6 @@ export function previousDay(key: string): string {
 }
 
 interface Twist {
-    label: string;
-    tagline: string;
-    hint: string;
     hazards: HazardType[];
     snowballs?: { interval: number; speed: number };
     traffic?: boolean;
@@ -506,29 +461,21 @@ interface Twist {
 
 const TWISTS: Twist[] = [
     {
-        label: 'Mimic Madness',
-        tagline: 'Today, nearly every pile has teeth.',
-        hint: 'Mimics everywhere today. Sweep once to wake, twice to BONK!',
+        // Mimic Madness
         hazards: ['mimic', 'mimic', 'mimic', 'mimic', 'mimic'],
     },
     {
-        label: 'Snowball Storm',
-        tagline: 'The road is one long bowling alley.',
-        hint: 'Snowballs everywhere. Look both ways before you cross!',
+        // Snowball Storm
         hazards: ['mimic', 'mimic', 'portal'],
         snowballs: { interval: 2.4, speed: 260 },
     },
     {
-        label: 'Rush Hour',
-        tagline: 'Everyone is late and nobody is braking.',
-        hint: 'Heavy traffic today. Finish one side before you cross.',
+        // Rush Hour
         hazards: ['mimic', 'mimic', 'sinkhole'],
         traffic: true,
     },
     {
-        label: 'Swiss Cheese Street',
-        tagline: 'More hole than driveway, honestly.',
-        hint: 'Holes and portals all over. Expect the unexpected!',
+        // Swiss Cheese Street
         hazards: ['sinkhole', 'sinkhole', 'sinkhole', 'portal', 'portal', 'mimic'],
     },
 ];
@@ -545,7 +492,6 @@ export function dailyJob(dayKey: string): JobDef {
     const twist = TWISTS[dayNo % TWISTS.length];
     const spec: JobSpec = {
         name: `${pick(DAILY_A)} ${pick(DAILY_B)} ${pick(DAILY_C)}`,
-        tagline: `${twist.label}: ${twist.tagline}`,
         time: 80,
         dws: shuffle(ALL_DWS.map((d) => d.key), rng).slice(0, 6).sort((a, b) => getDw(a).row - getDw(b).row),
         items: shuffle(ITEMS.filter((i) => i.id !== 'doorbell').map((i) => i.id), rng).slice(0, 4),
@@ -553,7 +499,6 @@ export function dailyJob(dayKey: string): JobDef {
         snowballs: twist.snowballs,
         traffic: twist.traffic,
         par: [1800, 3000, 4800],
-        hint: twist.hint,
         waves: 2,
         houseAt: 3,
     };
@@ -562,4 +507,9 @@ export function dailyJob(dayKey: string): JobDef {
 
 export function getJob(id: number): JobDef {
     return JOBS[Math.max(0, Math.min(JOBS.length - 1, id - 1))];
+}
+
+/** Tip multiplier for the current combo. */
+export function multiplier(combo: number): number {
+    return combo >= 60 ? 5 : combo >= 35 ? 4 : combo >= 15 ? 3 : combo >= 5 ? 2 : 1;
 }

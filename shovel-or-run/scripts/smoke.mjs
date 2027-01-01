@@ -129,24 +129,24 @@ try {
   await shot('03-pause');
   console.log('pause text:', JSON.stringify(await evaluate(`document.body.innerText.replace(/\\n+/g, ' | ').slice(0, 400)`)));
   // Open shop from pause and buy nothing, then journal, then close
-  await evaluate(`(() => { const b = [...document.querySelectorAll('button')].find(x => x.textContent.includes('Upgrades')); b && b.click(); })()`);
+  await evaluate(`(() => { const b = [...document.querySelectorAll('button')].find(x => x.getAttribute('aria-label') === 'Upgrades'); b && b.click(); })()`);
   await sleep(700);
   await shot('04-shop');
-  await evaluate(`(() => { const b = [...document.querySelectorAll('button')].find(x => x.textContent.includes('✕')); b && b.click(); })()`);
+  await evaluate(`(() => { const b = [...document.querySelectorAll('button')].find(x => x.getAttribute('aria-label') === 'Close'); b && b.click(); })()`);
   await sleep(500);
   console.log('after shop close:', JSON.stringify(await evaluate(`document.body.innerText.replace(/\\n+/g, ' | ').slice(0, 200)`)));
-  await evaluate(`(() => { const b = [...document.querySelectorAll('button')].find(x => x.textContent.includes('Journal')); b && b.click(); })()`);
+  await evaluate(`(() => { const b = [...document.querySelectorAll('button')].find(x => x.getAttribute('aria-label') === 'Journal'); b && b.click(); })()`);
   await sleep(700);
   await shot('05-journal');
-  await evaluate(`(() => { const b = [...document.querySelectorAll('button')].find(x => x.textContent.includes('✕')); b && b.click(); })()`);
+  await evaluate(`(() => { const b = [...document.querySelectorAll('button')].find(x => x.getAttribute('aria-label') === 'Close'); b && b.click(); })()`);
   await sleep(500);
   // Main menu
-  await evaluate(`(() => { const b = [...document.querySelectorAll('button')].find(x => x.textContent.includes('Main menu')); b && b.click(); })()`);
+  await evaluate(`(() => { const b = [...document.querySelectorAll('button')].find(x => x.getAttribute('aria-label') === 'Menu'); b && b.click(); })()`);
   await sleep(900);
   await shot('06-menu');
   console.log('menu text:', JSON.stringify(await evaluate(`document.body.innerText.replace(/\\n+/g, ' | ').slice(0, 500)`)));
   // Start shovelling again
-  await evaluate(`(() => { const b = [...document.querySelectorAll('button')].find(x => x.textContent.includes('Start shovelling')); b && b.click(); })()`);
+  await evaluate(`(() => { const b = [...document.querySelectorAll('button')].find(x => x.textContent === 'Play'); b && b.click(); })()`);
   await sleep(2500);
   await shot('07-restart');
   console.log('restart text:', JSON.stringify(await evaluate(`document.body.innerText.replace(/\\n+/g, ' | ').slice(0, 300)`)));

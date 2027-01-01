@@ -23,6 +23,13 @@ This file is the single source of truth for picking the project up cold. Read §
 - **Input bug fixed:** a held finger stopped steering once the player reached it. The "Automated test pointer rule" in section 9 no longer applies. The new-item card also no longer blocks touches.
 - **Rebalanced** from bot data: shovel reach, walk speed, digging drag, combo thresholds (5/15/35/60), timers, star pars, upgrade prices. The numbers in sections 2, 5 and 10 are out of date; `content.ts` is the truth.
 
+**Look and text rules (user feedback, Jan 1, 2027: too much text, text overlapping, "AI slop")**
+- No toasts, item cards, hint bar, speech bubbles, taglines or explaining copy. Do not add them back.
+- In-world words go through `say()` in `scene.ts`: ONE callout at a time, one or two words, higher rank wins.
+- No emoji anywhere. All icons are hand-drawn in `src/game/icons.ts` (React: `src/ui/Icon.tsx`; Pixi: `Graphics.svg`).
+- HUD is icons and numbers in the top strip, without boxes. Panels: one heading, one main button, icon buttons (with aria-labels, which the tests use).
+- `bot.mjs` checks for a single callout and that the HUD clears the houses on four phone sizes.
+
 **Tests**
 - `npm.cmd run dev -- --port 5199 --strictPort`, then `node scripts/bot.mjs sim` (all jobs, dailies, failures, streaks), `node scripts/bot.mjs career 7` (balance report), `node scripts/bot.mjs shots`, `node scripts/drag.mjs` (real pointer input).
 - `npm.cmd run preview -- --port 4173 --strictPort`, then `node scripts/smoke.mjs` and `node scripts/smoke-play.mjs` (rewritten; plays Job 1 on the production build).
